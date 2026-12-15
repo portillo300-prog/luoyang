@@ -20,6 +20,7 @@
     var A = window.HANZI, C = window.CONTENT, r = ['#/', '#/about', '#/games', '#/words', '#/words/maker', '#/words/puzzles', '#/garden', '#/garden/shop', '#/pet', '#/pet/food', '#/pet/dogs', '#/study', '#/phrases'];
     (A.allLessons || []).forEach(function (L) { if (L.hidden) return; r.push('#/l/' + L.id, '#/w/' + L.id + '/0', '#/r/' + L.id + '/0', '#/q/' + L.id); });
     (C.units || []).forEach(function (u) { r.push('#/study/' + u.id, '#/study/' + u.id + '/quiz'); });
+    (C.units || []).forEach(function (u) { if (A.hasComic && A.hasComic(u.id)) r.push('#/comic/' + u.id); });
     (A.games || []).forEach(function (g) { r.push('#/g/' + g.id, '#/g/' + g.id + '/play'); });
     ['bubbles', 'fish', 'stars'].forEach(function (id) { /* retired games stay reachable: make sure they do not crash */ if (!(A.games || []).some(function (g) { return g.id === id; })) return; });
     return r.filter(function (x, i) { return r.indexOf(x) === i; });

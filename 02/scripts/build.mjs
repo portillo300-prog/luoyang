@@ -8,6 +8,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { check as checkContent } from './check-content.mjs';
+import { checkComic } from './check-comic.mjs';
 import { spawnSync } from 'node:child_process';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -25,6 +26,10 @@ const C = sandbox.window.CONTENT;
   notes.forEach((n) => console.log('  note: ' + n));
   if (errors.length) { console.error('\nCONTENT ERRORS (' + errors.length + ') - fix these first:\n - ' + errors.join('\n - ')); process.exit(1); }
   console.log('content checks passed');
+  { const sb2 = { window: {} }; vm.createContext(sb2); vm.runInContext(fs.readFileSync(path.join(root, 'comic-data.js'), 'utf8'), sb2);
+    const ce = checkComic(sb2.window.COMIC, C, root);
+    if (ce.length) { console.error('\nCOMIC ERRORS (' + ce.length + '):\n - ' + ce.join('\n - ')); process.exit(1); }
+    console.log('comic checks passed'); }
   // the published files must not mention AI either (Oscar's discretion rule)
   const bad = [];
   for (const f of fs.readdirSync(root)) {
@@ -109,13 +114,16 @@ console.log(`strokes.js: ${Object.keys(out).length} characters (${[...need.value
 
 // stamp a version so devices refresh their offline copy
 const audioFiles = fs.existsSync(path.join(root, 'audio')) ? fs.readdirSync(path.join(root, 'audio')).filter((f) => f.endsWith('.m4a')).sort().map((f) => 'audio/' + f) : [];
-const core = ['index.html', 'styles.css', 'app.js', 'fx.js', 'garden.js', 'pet.js', 'games.js', 'games2.js', 'games3.js', 'fill.js', 'unit.js', 'phrases.js', 'wordtap.js', 'words.js', 'content.js', 'trad.js', 'strokes.js', 'audio-manifest.js', 'audio-own.js', 'own-voice.js', 'manifest.webmanifest', 'vendor/hanzi-writer.min.js'];
-const files = [...core, ...audioFiles];
+const core = ['index.html', 'styles.css', 'app.js', 'fx.js', 'garden.js', 'pet.js', 'games.js', 'games2.js', 'games3.js', 'fill.js', 'unit.js', 'phrases.js', 'wordtap.js', 'comic-data.js', 'comic.js', 'words.js', 'content.js', 'trad.js', 'strokes.js', 'audio-manifest.js', 'audio-own.js', 'own-voice.js', 'manifest.webmanifest', 'vendor/hanzi-writer.min.js'];
+// comic pictures + dialogue audio (comic/<unit>/*.jpg, comic/<unit>/a/*.m4a), so the comic works offline too
+const comicFiles = [];
+(function walk(d) { if (!fs.existsSync(path.join(root, d))) return; for (const f of fs.readdirSync(path.join(root, d)).sort()) { const r = d + '/' + f; if (fs.statSync(path.join(root, r)).isDirectory()) walk(r); else if (/\.(jpg|m4a)$/.test(f)) comicFiles.push(r); } })('comic');
+const files = [...core, ...audioFiles, ...comicFiles];
 const h = crypto.createHash('sha1');
 for (const f of files) h.update(fs.readFileSync(path.join(root, f)));
 const version = h.digest('hex').slice(0, 10);
 const swPath = path.join(root, 'sw.js');
-const assets = ['./', ...core.map((f) => './' + f), './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', ...audioFiles.map((f) => './' + f)];
+const assets = ['./', ...core.map((f) => './' + f), './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', ...audioFiles.map((f) => './' + f), ...comicFiles.map((f) => './' + f)];
 let sw = fs.readFileSync(swPath, 'utf8');
 sw = sw.replace(/const VERSION = '[^']*';/, `const VERSION = '${version}';`);
 sw = sw.replace(/const ASSETS = \[[\s\S]*?\];/, 'const ASSETS = [\n' + assets.map((a) => `  '${a}'`).join(',\n') + '\n];');

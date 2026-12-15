@@ -1,6 +1,6 @@
 // Offline engine: saves the whole app on first open, then serves it from the device.
 // When online, it quietly refreshes the saved copy so new words show up on the next open.
-const VERSION = '0b857db22c';
+const VERSION = '33bd544ca9';
 const CACHE = 'a02-' + VERSION;
 const ASSETS = [
   './',
@@ -17,6 +17,8 @@ const ASSETS = [
   './unit.js',
   './phrases.js',
   './wordtap.js',
+  './comic-data.js',
+  './comic.js',
   './words.js',
   './content.js',
   './trad.js',
@@ -712,7 +714,44 @@ const ASSETS = [
   './audio/W3-V40.m4a',
   './audio/W3-V41.m4a',
   './audio/W3-V43.m4a',
-  './audio/W3-V44.m4a'
+  './audio/W3-V44.m4a',
+  './comic/u1/a/p01-1.m4a',
+  './comic/u1/a/p01-2.m4a',
+  './comic/u1/a/p02-1.m4a',
+  './comic/u1/a/p03-1.m4a',
+  './comic/u1/a/p03-2.m4a',
+  './comic/u1/a/p04-1.m4a',
+  './comic/u1/a/p04-2.m4a',
+  './comic/u1/a/p05-1.m4a',
+  './comic/u1/a/p06-1.m4a',
+  './comic/u1/a/p06-2.m4a',
+  './comic/u1/a/p07-1.m4a',
+  './comic/u1/a/p07-2.m4a',
+  './comic/u1/a/p08-1.m4a',
+  './comic/u1/a/p08-2.m4a',
+  './comic/u1/a/p10-1.m4a',
+  './comic/u1/a/p10-2.m4a',
+  './comic/u1/a/p10-3.m4a',
+  './comic/u1/a/p11-1.m4a',
+  './comic/u1/a/p11-2.m4a',
+  './comic/u1/a/p12-1.m4a',
+  './comic/u1/a/p13-1.m4a',
+  './comic/u1/a/p14-1.m4a',
+  './comic/u1/a/p14-2.m4a',
+  './comic/u1/p01.jpg',
+  './comic/u1/p02.jpg',
+  './comic/u1/p03.jpg',
+  './comic/u1/p04.jpg',
+  './comic/u1/p05.jpg',
+  './comic/u1/p06.jpg',
+  './comic/u1/p07.jpg',
+  './comic/u1/p08.jpg',
+  './comic/u1/p09.jpg',
+  './comic/u1/p10.jpg',
+  './comic/u1/p11.jpg',
+  './comic/u1/p12.jpg',
+  './comic/u1/p13.jpg',
+  './comic/u1/p14.jpg'
 ];
 
 self.addEventListener('install', (event) => {

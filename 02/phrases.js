@@ -13,6 +13,7 @@
   function unitById(id) { return (C.units || []).filter(function (u) { return u.id === id; })[0]; }
   function sentenceOf(uid, sec, p, k) {
     var u = unitById(uid); if (!u) return null;
+    if (sec === 'c') return A.comicSentence ? A.comicSentence(uid, p, k) : null;
     var src = sec === 'b' ? (u.background && u.background.paragraphs) : (u.reading && u.reading.paragraphs);
     var para = src && src[p]; return para && para.sentences && para.sentences[k];
   }

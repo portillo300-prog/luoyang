@@ -158,6 +158,7 @@
       '<div class="topbar"><button class="btn" data-go="#/study">‹ Study</button><span class="spacer"></span>' + A.themeSeg() + A.scriptToggle() + A.walletPill() + '</div>' +
       '<div class="uscroll" data-uid="' + u.id + '">' +
       '<div class="uhero"><div class="uheroZh">' + esc(scriptText(u.title)) + (window.OWNV ? window.OWNV.btn(window.OWNV.titleId(u.id), 'Hear the title') : '') + '</div><div class="uheroEn">' + esc(u.en) + '</div>' + (u.source ? '<div class="usource">' + esc(u.source) + '</div>' : '') + '</div>' +
+      (A.hasComic && A.hasComic(u.id) ? '<button class="btn primary big comicgo" data-go="#/comic/' + u.id + '">🎬 Read it as a comic</button>' : '') +
       (A.exprToggle ? A.exprToggle(u) : '') +
       section('📖 Reading — tap a sentence for English', renderReading(u)) +
       (u.grammar || []).map(function (g) { return section('💡 ' + A.T(g.point), renderGrammarCard(g)); }).join('') +

@@ -1,6 +1,6 @@
 // Offline engine: saves the whole app on first open, then serves it from the device.
 // When online, it quietly refreshes the saved copy so new words show up on the next open.
-const VERSION = '620f164f70';
+const VERSION = '070f41d1eb';
 const CACHE = 'a02-' + VERSION;
 const ASSETS = [
   './',

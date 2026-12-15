@@ -142,6 +142,73 @@ window.COMIC = {
         {"who": "me", "s": "爸、妈……谢谢你们。", "t": "爸、媽……謝謝你們。", "en": "Dad, Mom... thank you.", "kind": "think"}
       ] }
     ]
+  },
+  u3: {
+    draft: 1,   /* hidden in the app until the pictures and voice clips are in: see the build note */
+    cast: {
+      zf: {"s": "翟峰", "t": "翟峰", "c": "#3e6b8a"},
+      wife: {"s": "妻子", "t": "妻子", "c": "#b5523b"},
+      girl: {"s": "女儿", "t": "女兒", "c": "#2f8a6b"},
+      mom: {"s": "翟峰的妈妈", "t": "翟峰的媽媽", "c": "#9b4f96"}
+    },
+    panels: [
+      { img: "p01", narr: ["0.0", "0.1"], bubbles: [
+        {"who": "wife", "s": "我们工作稳定，有房有车，日子过得不错。", "t": "我們工作穩定，有房有車，日子過得不錯。", "en": "We have steady jobs, a home and a car. Life is good."}
+      ] },
+      { img: "p02", narr: ["0.2", "0.3", "0.4"], bubbles: [
+        {"who": "zf", "s": "我不想一辈子都过这样平静的生活。", "t": "我不想一輩子都過這樣平靜的生活。", "en": "I don't want to live such a quiet life forever.", "kind": "think"}
+      ],
+        check: {"q": {"s": "翟峰为什么迷上了帆船？", "t": "翟峰為什麼迷上了帆船？"}, "en": "Why did Zhai Feng get hooked on sailing?", "choices": [{"s": "他觉得帆船能带他去任何想去的地方。", "t": "他覺得帆船能帶他去任何想去的地方。"}, {"s": "他想换一份铁路上的工作。", "t": "他想換一份鐵路上的工作。"}, {"s": "他想买一辆更好的车。", "t": "他想買一輛更好的車。"}], "answer": 0, "why": {"s": "帆船能带他撞开“世界之门”：只要有一艘船，就能到任何自己想去的地方。", "t": "帆船能帶他撞開「世界之門」：只要有一艘船，就能到任何自己想去的地方。"}} },
+      { img: "p03", narr: ["1.0"], bubbles: [
+        {"who": "zf", "s": "就叫它“彩虹号”吧！", "t": "就叫它「彩虹號」吧！", "en": "Let's call her \"Rainbow\"!"},
+        {"who": "wife", "s": "房子和车都卖了，以后这艘船就是我们的家。", "t": "房子和車都賣了，以後這艘船就是我們的家。", "en": "The house and the car are sold. From now on this boat is our home."}
+      ] },
+      { img: "p04", narr: ["1.1"], bubbles: [
+        {"who": "zf", "s": "风向、海图、天气……我都要学会。", "t": "風向、海圖、天氣……我都要學會。", "en": "Wind, charts, weather... I have to learn all of it.", "kind": "think"}
+      ] },
+      { img: "p05", narr: ["1.2"], bubbles: [
+        {"who": "mom", "s": "你疯了吗？好好的工作为什么不要了？", "t": "你瘋了嗎？好好的工作為什麼不要了？", "en": "Have you gone crazy? Why would you give up a perfectly good job?"}
+      ],
+        check: {"q": {"s": "大家怎么看翟峰的决定？", "t": "大家怎麼看翟峰的決定？"}, "en": "What did everyone think of Zhai Feng's decision?", "choices": [{"s": "大家都觉得他疯了。", "t": "大家都覺得他瘋了。"}, {"s": "大家都很支持他。", "t": "大家都很支持他。"}, {"s": "只有他的妻子觉得他疯了。", "t": "只有他的妻子覺得他瘋了。"}], "answer": 0, "why": {"s": "包括翟峰的父母，所有人都觉得，翟峰“疯了”。包括 = including.", "t": "包括翟峰的父母，所有人都覺得，翟峰「瘋了」。包括 = including."}} },
+      { img: "p06", narr: ["2.0"], bubbles: [
+        {"who": "girl", "s": "爸爸，我们真的出海了！", "t": "爸爸，我們真的出海了！", "en": "Dad, we're really out at sea!"},
+        {"who": "zf", "s": "出发！", "t": "出發！", "en": "Let's go!"}
+      ] },
+      { img: "p07", narr: ["2.1", "2.2"], bubbles: [
+        {"who": "wife", "s": "你去休息吧，现在换我来开船。", "t": "你去休息吧，現在換我來開船。", "en": "Go rest. It's my turn to sail now."},
+        {"who": "girl", "s": "我画了一艘彩虹色的帆船！", "t": "我畫了一艘彩虹色的帆船！", "en": "I drew a rainbow-colored sailboat!"}
+      ] },
+      { img: "p08", narr: ["2.3", "2.4"], bubbles: [
+        {"who": "zf", "s": "钓到了！今天晚上吃鱼！", "t": "釣到了！今天晚上吃魚！", "en": "Got one! Fish for dinner tonight!"},
+        {"who": "wife", "s": "开饭了！今天吃海鲜。", "t": "開飯了！今天吃海鮮。", "en": "Dinner's ready! Seafood today."}
+      ],
+        check: {"q": {"s": "在船上，女儿每天做什么？", "t": "在船上，女兒每天做什麼？"}, "en": "On the boat, what did the daughter do every day?", "choices": [{"s": "看书、学习、画画儿。", "t": "看書、學習、畫畫兒。"}, {"s": "帮爸爸开船。", "t": "幫爸爸開船。"}, {"s": "跟妈妈做饭。", "t": "跟媽媽做飯。"}], "answer": 0, "why": {"s": "女儿在船上看书、学习、画画儿。休学 = she took time off school, but she kept studying.", "t": "女兒在船上看書、學習、畫畫兒。休學 = she took time off school, but she kept studying."}} },
+      { img: "p09", narr: ["3.0", "3.1"], bubbles: [
+        {"who": "girl", "s": "今天晚上我们看哪部电影？", "t": "今天晚上我們看哪部電影？", "en": "Which movie are we watching tonight?"}
+      ] },
+      { img: "p10", narr: ["3.2", "3.3"], bubbles: [
+        {"who": "zf", "s": "以前在家里，我们各自在自己的房间，很少聊天。", "t": "以前在家裡，我們各自在自己的房間，很少聊天。", "en": "Back home, we were each in our own rooms and hardly talked.", "kind": "think"}
+      ],
+        check: {"q": {"s": "跟以前在陆地上比，一家人的晚上有什么不同？", "t": "跟以前在陸地上比，一家人的晚上有什麼不同？"}, "en": "Compared with life on land, how were the family's evenings different?", "choices": [{"s": "现在一家人坐在一起看电影、聊天。", "t": "現在一家人坐在一起看電影、聊天。"}, {"s": "现在每个人都在自己的房间里。", "t": "現在每個人都在自己的房間裡。"}, {"s": "现在一家人晚上都要工作。", "t": "現在一家人晚上都要工作。"}], "answer": 0, "why": {"s": "以前……他们在各自的房间，一家人没有更多的交流。各自 = each on their own.", "t": "以前……他們在各自的房間，一家人沒有更多的交流。各自 = each on their own."}} },
+      { img: "p11", narr: ["4.0", "4.1", "4.2"], bubbles: [
+        {"who": "wife", "s": "船漏水了！快！", "t": "船漏水了！快！", "en": "The boat is leaking! Quick!"},
+        {"who": "zf", "s": "别慌，我来！", "t": "別慌，我來！", "en": "Don't panic, I've got it!"}
+      ] },
+      { img: "p12", narr: ["4.3", "4.4"], bubbles: [
+        {"who": "girl", "s": "爸爸，我怕！", "t": "爸爸，我怕！", "en": "Dad, I'm scared!"},
+        {"who": "zf", "s": "别怕，我们在一起。", "t": "別怕，我們在一起。", "en": "Don't be afraid. We're together."}
+      ],
+        check: {"q": {"s": "他们最怕什么时候？", "t": "他們最怕什麼時候？"}, "en": "When were they most afraid?", "choices": [{"s": "雷电交加的时候。", "t": "雷電交加的時候。"}, {"s": "下午游泳的时候。", "t": "下午游泳的時候。"}, {"s": "晚上看电影的时候。", "t": "晚上看電影的時候。"}], "answer": 0, "why": {"s": "他们最怕雷电交加的时刻，因为小船随时有可能被下一道闪电击到。", "t": "他們最怕雷電交加的時刻，因為小船隨時有可能被下一道閃電擊到。"}} },
+      { img: "p13", narr: ["5.0"], bubbles: [
+        {"who": "wife", "s": "八个月，四千多海里，我们终于回家了！", "t": "八個月，四千多海里，我們終於回家了！", "en": "Eight months and over four thousand nautical miles. We are finally home!"}
+      ] },
+      { img: "p14", narr: ["6.0", "6.1", "6.2", "6.3", "6.4"], bubbles: [
+        {"who": "zf", "s": "我和太太想要看看这个时代、这个世界到底是什么样子。", "t": "我和太太想要看看這個時代、這個世界到底是什麼樣子。", "en": "My wife and I want to see what this era and this world are really like.", "lit": 1},
+        {"who": "zf", "s": "人生有选择，一切可改变。", "t": "人生有選擇，一切可改變。", "en": "Life has choices, and everything can change.", "lit": 1},
+        {"who": "girl", "s": "下一站，澳大利亚和新西兰！", "t": "下一站，澳大利亞和新西蘭！", "en": "Next stop: Australia and New Zealand!"}
+      ],
+        check: {"q": {"s": "翟峰觉得航海是什么？", "t": "翟峰覺得航海是什麼？"}, "en": "What does Zhai Feng think sailing is?", "choices": [{"s": "人生道路上一段长长的台阶，通向他想要的未来。", "t": "人生道路上一段長長的台階，通向他想要的未來。"}, {"s": "一次危险的错误，以后不会再去了。", "t": "一次危險的錯誤，以後不會再去了。"}, {"s": "一份新的工作，可以挣很多钱。", "t": "一份新的工作，可以掙很多錢。"}], "answer": 0, "why": {"s": "一切只是开始: they plan to set out again this November. 台阶 = a flight of steps.", "t": "一切只是開始: they plan to set out again this November. 台階 = a flight of steps."}} }
+    ]
   }
 };
 /* Voice clips: comic/<unit>/a/pNN-J.m4a, one per bubble in order (every chapter). */

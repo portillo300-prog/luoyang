@@ -13,16 +13,21 @@ export function checkComic(COMIC, C, root) {
   for (const [uid, c] of Object.entries(COMIC || {})) {
     const u = (C.units || []).find((x) => x.id === uid);
     if (!u) { err(`comic ${uid}: no such unit`); continue; }
+    if (c.draft) {   // still being made: list what is missing, but do not stop the build (the app hides it)
+      const pics = c.panels.filter((p) => !fs.existsSync(path.join(root, 'comic', uid, p.img + '.jpg'))).length;
+      const clips = c.panels.reduce((n, p) => n + (p.bubbles || []).filter((b) => b.a && !fs.existsSync(path.join(root, 'comic', uid, 'a', b.a + '.m4a'))).length, 0);
+      console.log(`  note: comic ${uid} is a draft (hidden): ${pics} pictures and ${clips} voice clips still to make`);
+    }
     for (const [k, w] of Object.entries(c.cast || {})) { both(w, `comic ${uid} cast ${k}`); if (!w.c) err(`comic ${uid} cast ${k}: no color`); }
     c.panels.forEach((p, i) => {
       const tag = `comic ${uid} panel ${i + 1}`;
-      if (!fs.existsSync(path.join(root, 'comic', uid, p.img + '.jpg'))) err(`${tag}: picture comic/${uid}/${p.img}.jpg is missing`);
+      if (!c.draft && !fs.existsSync(path.join(root, 'comic', uid, p.img + '.jpg'))) err(`${tag}: picture comic/${uid}/${p.img}.jpg is missing`);
       for (const r of p.narr || []) { const [a, b] = r.split('.').map(Number); if (!u.reading.paragraphs[a] || !u.reading.paragraphs[a].sentences[b]) err(`${tag}: narration ${r} is not a reading sentence`); }
       (p.bubbles || []).forEach((b, j) => {
         const bt = `${tag} bubble ${j + 1}`;
         both(b, bt); if (!b.en) err(`${bt}: no English`);
         if (!c.cast[b.who]) err(`${bt}: speaker "${b.who}" is not in the cast`);
-        if (b.a && !fs.existsSync(path.join(root, 'comic', uid, 'a', b.a + '.m4a'))) err(`${bt}: audio ${b.a}.m4a is missing`);
+        if (!c.draft && b.a && !fs.existsSync(path.join(root, 'comic', uid, 'a', b.a + '.m4a'))) err(`${bt}: audio ${b.a}.m4a is missing`);
       });
       if (p.check) {
         const ch = p.check; both(ch.q, `${tag} check question`); both(ch.why, `${tag} check explanation`);

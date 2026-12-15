@@ -9,7 +9,7 @@
   function esc(s) { return A.esc(s); }
   function pick(o) { return A.script() === 't' ? (o.t || o.s) : o.s; }
   function unitById(id) { return (C.units || []).filter(function (u) { return u.id === id; })[0]; }
-  function comicFor(uid) { return window.COMIC && window.COMIC[uid]; }
+  function comicFor(uid) { var c = window.COMIC && window.COMIC[uid]; return c && !c.draft ? c : null; }   // draft = still being made, hidden
   A.hasComic = function (uid) { return !!comicFor(uid); };
   /* a bubble as a sentence, for phrases.js (saved highlights inside bubbles) */
   A.comicSentence = function (uid, p, k) { var c = comicFor(uid), pn = c && c.panels[p]; return pn && pn.bubbles[k]; };
@@ -34,8 +34,16 @@
       '<div class="rpara sent" data-i="' + pi + '" data-sec="c"><div class="rzh">' + spk +
       '<span class="rsent" data-k="' + bi + '" data-en="' + esc(b.en) + '">' + inner + '</span></div></div></div>';
   }
+  /* show the choices in a mixed order (the right one is not always first), the same order every time for that panel */
+  function order(n, seed) {
+    var a = [], s = seed * 9301 + 49297, i, j, x;
+    for (i = 0; i < n; i++) a.push(i);
+    for (i = n - 1; i > 0; i--) { s = (s * 9301 + 49297) % 233280; j = Math.floor(s / 233280 * (i + 1)); x = a[i]; a[i] = a[j]; a[j] = x; }
+    return a;
+  }
   function checkHTML(ch, pi, done) {
-    var opts = ch.choices.map(function (o, i) {
+    var seed = pi + 1 + (cur ? +String(cur.id).replace(/\D/g, '') * 31 : 0);
+    var opts = order(ch.choices.length, seed).map(function (i) { var o = ch.choices[i];
       var cls = done ? (i === ch.answer ? ' right' : ' dim') : '';
       return '<button class="cfuopt cchoice' + cls + '" data-p="' + pi + '" data-i="' + i + '"' + (done ? ' disabled' : '') + '>' + esc(pick(o)) + '</button>';
     }).join('');

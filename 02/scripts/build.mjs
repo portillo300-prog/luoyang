@@ -30,6 +30,7 @@ const C = sandbox.window.CONTENT;
     const ce = checkComic(sb2.window.COMIC, C, root);
     if (ce.length) { console.error('\nCOMIC ERRORS (' + ce.length + '):\n - ' + ce.join('\n - ')); process.exit(1); }
     console.log('comic checks passed'); }
+  { const { execFileSync } = await import('node:child_process'); execFileSync('node', [path.join(root, 'scripts', 'check-say.cjs')], { stdio: 'inherit' }); }
   // the published files must not mention AI either (Oscar's discretion rule)
   const bad = [];
   for (const f of fs.readdirSync(root)) {

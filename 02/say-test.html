@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Say it · test</title>
+<style>
+  :root { --bg:#1c1c1c; --card:#262626; --ink:#f2efe8; --mute:#a9a49a; --line:#3a3a3a; --acc:#6fbf73; --me:#f0a04b; --nat:#7fb2e5; --bad:#e46a5e; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.45 -apple-system, system-ui, "PingFang SC", sans-serif; padding: calc(env(safe-area-inset-top) + 12px) 14px 40px; }
+  h1 { font-size:20px; margin:4px 0 2px; } .sub { color:var(--mute); font-size:14px; margin:0 0 12px; }
+  .env { background:var(--card); border-radius:12px; padding:10px 12px; font-size:13px; color:var(--mute); margin-bottom:12px; }
+  .env b { color:var(--ink); font-weight:600; }
+  .tabs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px; }
+  .tab { border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:999px; padding:7px 12px; font-size:15px; }
+  .tab.on { background:var(--acc); color:#0d1f0f; border-color:var(--acc); font-weight:600; }
+  .tab.done::after { content:" ✓"; }
+  .card { background:var(--card); border-radius:16px; padding:14px; }
+  .zh { font-size:30px; letter-spacing:1px; } .py { color:var(--mute); font-size:15px; margin-top:2px; } .en { color:var(--mute); font-style:italic; font-size:14px; }
+  .row { display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; }
+  button.big { flex:1 1 140px; border:0; border-radius:12px; padding:14px 10px; font-size:17px; font-weight:600; background:#333; color:var(--ink); }
+  button.big.rec { background:var(--me); color:#2a1600; } button.big.rec.on { background:var(--bad); color:#fff; }
+  button.big.asr { background:#35507a; }
+  button:disabled { opacity:.45; }
+  h2 { font-size:15px; margin:16px 0 6px; color:var(--mute); text-transform:uppercase; letter-spacing:.5px; }
+  canvas { width:100%; height:170px; background:#1f1f1f; border-radius:12px; display:block; }
+  .legend { font-size:13px; color:var(--mute); margin-top:4px; } .legend i { font-style:normal; font-weight:700; }
+  .score { font-size:22px; font-weight:700; margin-top:8px; } .score small { font-size:14px; font-weight:500; color:var(--mute); }
+  .heard { font-size:24px; margin-top:6px; } .ok { color:var(--acc); } .miss { color:var(--bad); text-decoration:underline; }
+  .note { font-size:13px; color:var(--mute); margin-top:6px; }
+  .report { width:100%; margin-top:16px; }
+</style>
+</head>
+<body>
+<h1>Say it · tone test</h1>
+<p class="sub">Listen, then record yourself. The curves show your tones next to the native speaker's. The blue button checks whether the phone understands you.</p>
+<div class="env" id="env">Checking this device…</div>
+<div class="tabs" id="tabs"></div>
+<div class="card">
+  <div class="zh" id="zh"></div><div class="py" id="py"></div><div class="en" id="en"></div>
+  <div class="row">
+    <button class="big" id="listen">▶ Listen</button>
+    <button class="big rec" id="rec">🎙 Record</button>
+  </div>
+  <h2>Tone curves</h2>
+  <canvas id="cv" width="700" height="340"></canvas>
+  <div class="legend"><i style="color:var(--nat)">━ native</i> &nbsp; <i style="color:var(--me)">━ you</i> &nbsp; (higher = higher pitch; character positions are approximate)</div>
+  <div class="score" id="score"></div>
+  <div class="row"><button class="big" id="playme" disabled>▶ Play my recording</button></div>
+  <h2>Does the phone understand me?</h2>
+  <div class="row"><button class="big asr" id="asr">🗣 Say it to the phone</button></div>
+  <div class="heard" id="heard"></div>
+  <div class="note" id="asrnote"></div>
+</div>
+<button class="big report" id="copy">📋 Copy my results</button>
+<div class="note" id="copied"></div>
+<script src="say-pitch.js"></script>
+<script>
+(function () {
+  'use strict';
+  var LINES = [
+    { zh: '恩爱', py: 'ēn’ài', en: 'loving (couple)', f: 'audio/W1-V03.m4a' },
+    { zh: '瘫痪', py: 'tānhuàn', en: 'paralyzed', f: 'audio/W1-V08.m4a' },
+    { zh: '相敬如宾', py: 'xiāng jìng rú bīn', en: 'treat each other with respect, like guests', f: 'audio/W1-V15.m4a' },
+    { zh: '蚊子', py: 'wénzi', en: 'mosquito', f: 'audio/W1-V32.m4a' },
+    { zh: '对比后，有三对夫妻入围。', py: 'duìbǐ hòu, yǒu sān duì fūqī rùwéi.', en: 'After comparing, three couples made the shortlist.', f: 'audio/W1-S02.m4a' },
+    { zh: '过了一会儿，男人醒了。', py: 'guòle yíhuìr, nánrén xǐng le.', en: 'After a while, the man woke up.', f: 'audio/W1-S22.m4a' },
+    { zh: '别出声，他昨晚没睡好。', py: 'bié chū shēng, tā zuówǎn méi shuì hǎo.', en: 'Don’t make a sound, he didn’t sleep well last night.', f: 'comic/u1/a/p10-1.m4a' },
+    { zh: '第三对夫妻怎么还不进来？', py: 'dì-sān duì fūqī zěnme hái bú jìnlái?', en: 'Why hasn’t the third couple come in yet?', f: 'comic/u1/a/p07-1.m4a' }
+  ];
+  var $ = function (id) { return document.getElementById(id); };
+  var ctx = null, cur = 0, natBuf = {}, natTr = {}, mine = {}, results = {}, recState = null, playing = null;
+  var standalone = window.navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  function env() {
+    $('env').innerHTML = 'Opened as: <b>' + (standalone ? 'installed app' : 'browser') + '</b> · Microphone: <b>' + (navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? 'available' : 'not available') +
+      '</b> · Phone speech recognition: <b>' + (SR ? 'present (try it)' : 'not available here') + '</b>';
+  }
+  function ac() { if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume(); return ctx; }
+  function mono(buf) { var n = buf.length, out = new Float32Array(n); for (var c = 0; c < buf.numberOfChannels; c++) { var d = buf.getChannelData(c); for (var i = 0; i < n; i++) out[i] += d[i] / buf.numberOfChannels; } return out; }
+  function native(i) {
+    if (natBuf[i]) return Promise.resolve(natBuf[i]);
+    return fetch(LINES[i].f).then(function (r) { return r.arrayBuffer(); }).then(function (ab) {
+      return new Promise(function (ok, no) { ac().decodeAudioData(ab, ok, no); });
+    }).then(function (b) { natBuf[i] = b; natTr[i] = SAYPITCH.track(mono(b), b.sampleRate); return b; });
+  }
+  function play(buf) {
+    if (playing) { try { playing.stop(); } catch (e) {} }
+    var s = ac().createBufferSource(); s.buffer = buf; s.connect(ac().destination); s.start(); playing = s;
+  }
+
+  function tabs() {
+    $('tabs').innerHTML = LINES.map(function (L, i) { return '<button class="tab' + (i === cur ? ' on' : '') + (results[i] && results[i].tone != null ? ' done' : '') + '" data-i="' + i + '">' + L.zh.replace(/[，。？]/g, '').slice(0, 6) + '</button>'; }).join('');
+    Array.prototype.forEach.call($('tabs').children, function (b) { b.onclick = function () { stopRec(); cur = +b.getAttribute('data-i'); show(); }; });
+  }
+  function show() {
+    var L = LINES[cur]; tabs();
+    $('zh').textContent = L.zh; $('py').textContent = L.py; $('en').textContent = L.en;
+    $('heard').innerHTML = ''; $('asrnote').textContent = results[cur] && results[cur].heard != null ? '' : '';
+    if (results[cur] && results[cur].heard != null) showHeard(results[cur].heard);
+    $('playme').disabled = !mine[cur];
+    draw();
+  }
+
+  /* ---------- recording: raw samples straight from the mic (no codec), mic released after each take ---------- */
+  function startRec() {
+    var c = ac();
+    navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }).then(function (stream) {
+      var src = c.createMediaStreamSource(stream), proc = c.createScriptProcessor(4096, 1, 1), chunks = [];
+      proc.onaudioprocess = function (e) { chunks.push(new Float32Array(e.inputBuffer.getChannelData(0))); };
+      src.connect(proc); proc.connect(c.destination);
+      var maxMs = ((natBuf[cur] ? natBuf[cur].duration : 4) + 3) * 1000;
+      recState = { stream: stream, src: src, proc: proc, chunks: chunks, timer: setTimeout(stopRec, maxMs), i: cur };
+      $('rec').classList.add('on'); $('rec').textContent = '■ Stop';
+    }).catch(function (e) { $('score').innerHTML = '<small>Microphone blocked: ' + (e && e.name || e) + '. Allow the microphone for this site in Settings › Safari.</small>'; });
+  }
+  function stopRec() {
+    if (!recState) return; var r = recState; recState = null;
+    clearTimeout(r.timer); try { r.src.disconnect(); r.proc.disconnect(); } catch (e) {}
+    r.stream.getTracks().forEach(function (t) { t.stop(); });
+    $('rec').classList.remove('on'); $('rec').textContent = '🎙 Record again';
+    var n = r.chunks.reduce(function (s, x) { return s + x.length; }, 0), all = new Float32Array(n), o = 0;
+    r.chunks.forEach(function (x) { all.set(x, o); o += x.length; });
+    if (n < ac().sampleRate * 0.3) { $('score').innerHTML = '<small>That was too short. Tap Record, say the line, then tap Stop.</small>'; return; }
+    var buf = ac().createBuffer(1, n, ac().sampleRate); buf.copyToChannel ? buf.copyToChannel(all, 0) : buf.getChannelData(0).set(all);
+    var tr = SAYPITCH.track(all, ac().sampleRate);
+    mine[r.i] = { buf: buf, tr: tr };
+    native(r.i).then(function () {
+      var s = SAYPITCH.match(natTr[r.i], tr);
+      results[r.i] = results[r.i] || {}; results[r.i].tone = s;
+      if (r.i === cur) { $('playme').disabled = false; draw(); }
+      tabs();
+    });
+  }
+
+  /* ---------- drawing both curves on one time scale (voiced span stretched to the width) ---------- */
+  function draw() {
+    var cv = $('cv'), g = cv.getContext('2d'), W = cv.width, H = cv.height, padL = 10, padR = 10, top = 16, bot = 50;
+    g.clearRect(0, 0, W, H);
+    g.strokeStyle = '#333'; g.lineWidth = 1; for (var k = -1; k <= 1; k++) { var y0 = top + (H - top - bot) * (0.5 - k * 0.33); g.beginPath(); g.moveTo(padL, y0); g.lineTo(W - padR, y0); g.stroke(); }
+    var chars = Array.from(LINES[cur].zh.replace(/[，。？！、]/g, ''));
+    g.fillStyle = '#a9a49a'; g.font = '28px "PingFang SC", sans-serif'; g.textAlign = 'center';
+    chars.forEach(function (ch, i) { g.fillText(ch, padL + (W - padL - padR) * (i + 0.5) / chars.length, H - 14); });
+    function curve(tr, color) {
+      if (!tr || !tr.length) return;
+      var v = SAYPITCH.resample(tr, 160); if (!v) return;
+      g.strokeStyle = color; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath();
+      v.forEach(function (st, i) {
+        var x = padL + (W - padL - padR) * i / (v.length - 1), y = top + (H - top - bot) * (0.5 - Math.max(-9, Math.min(9, st)) / 18);
+        i ? g.lineTo(x, y) : g.moveTo(x, y);
+      }); g.stroke();
+    }
+    var go = function () { curve(natTr[cur], '#7fb2e5'); if (mine[cur]) curve(mine[cur].tr, '#f0a04b'); };
+    if (natTr[cur]) go(); else native(cur).then(function () { draw(); }).catch(function () {});
+    var r = results[cur];
+    if (r && r.tone != null) {
+      var s = r.tone, band = s >= 70 ? '<span class="ok">Tones match</span>' : s >= 50 ? 'Close: compare the curves' : '<span class="miss" style="text-decoration:none">Tones differ: look where the orange line goes the other way</span>';
+      $('score').innerHTML = s + ' <small>/ 100</small> · ' + band;
+    } else if (!recState) $('score').innerHTML = '<small>Tap ▶ Listen, then 🎙 Record and say it.</small>';
+  }
+
+  /* ---------- phone speech recognition ---------- */
+  function lcsMark(target, heard) {
+    var a = Array.from(target), b = Array.from(heard), m = a.length, n = b.length, D = [];
+    for (var i = 0; i <= m; i++) { D.push(new Array(n + 1).fill(0)); }
+    for (i = m - 1; i >= 0; i--) for (var j = n - 1; j >= 0; j--) D[i][j] = a[i] === b[j] ? D[i + 1][j + 1] + 1 : Math.max(D[i + 1][j], D[i][j + 1]);
+    var hit = new Array(m).fill(false); i = 0; j = 0;
+    while (i < m && j < n) { if (a[i] === b[j]) { hit[i] = true; i++; j++; } else if (D[i + 1][j] >= D[i][j + 1]) i++; else j++; }
+    return hit;
+  }
+  function clean(t) { return String(t || '').replace(/[\s，。？！、,.?!"“”]/g, ''); }
+  function showHeard(h) {
+    var target = clean(LINES[cur].zh), hit = lcsMark(target, clean(h)), got = hit.filter(Boolean).length;
+    $('heard').innerHTML = Array.from(target).map(function (c, i) { return '<span class="' + (hit[i] ? 'ok' : 'miss') + '">' + c + '</span>'; }).join('');
+    $('asrnote').textContent = 'The phone heard: “' + (h || '(nothing)') + '” · ' + got + ' of ' + target.length + ' characters understood.';
+  }
+  function asr() {
+    if (!SR) { $('asrnote').textContent = 'Speech recognition is not available ' + (standalone ? 'in the installed app. Open this page in Safari to try it there.' : 'in this browser.'); return; }
+    var rec = new SR(); rec.lang = 'zh-CN'; rec.interimResults = false; rec.maxAlternatives = 1; rec.continuous = false;
+    var i = cur, done = false;
+    $('asr').disabled = true; $('asr').textContent = '…listening'; $('asrnote').textContent = 'Say the line now.';
+    rec.onresult = function (e) { done = true; var h = e.results[0][0].transcript; results[i] = results[i] || {}; results[i].heard = h; if (i === cur) showHeard(h); };
+    rec.onerror = function (e) { done = true; results[i] = results[i] || {}; results[i].asrErr = e.error; $('asrnote').textContent = 'Phone recognition error: ' + e.error + (e.error === 'not-allowed' || e.error === 'service-not-allowed' ? ' (allowed in Safari but not in the installed app, or Siri/Dictation is off)' : ''); };
+    rec.onend = function () { $('asr').disabled = false; $('asr').textContent = '🗣 Say it to the phone'; if (!done) $('asrnote').textContent = 'The phone did not hear anything. Try again a little louder.'; };
+    try { rec.start(); } catch (e) { $('asr').disabled = false; $('asrnote').textContent = 'Could not start: ' + e.message; }
+  }
+
+  $('listen').onclick = function () { native(cur).then(play).catch(function () { $('score').innerHTML = '<small>Could not load the native audio.</small>'; }); };
+  $('rec').onclick = function () { recState ? stopRec() : startRec(); };
+  $('playme').onclick = function () { if (mine[cur]) play(mine[cur].buf); };
+  $('asr').onclick = asr;
+  $('copy').onclick = function () {
+    var lines = ['Say-it test · ' + (standalone ? 'installed app' : 'browser') + ' · ' + navigator.userAgent.replace(/.*(iPhone OS [\d_]+).*/, '$1')];
+    LINES.forEach(function (L, i) { var r = results[i]; if (!r) return; lines.push(L.zh + ' · tone ' + (r.tone != null ? r.tone : '-') + ' · heard: ' + (r.heard != null ? r.heard : (r.asrErr ? 'error ' + r.asrErr : '-'))); });
+    var t = lines.join('\n');
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { $('copied').textContent = 'Copied. Paste it in our chat.'; }, function () { $('copied').textContent = t; });
+  };
+  env(); show();
+})();
+</script>
+</body>
+</html>

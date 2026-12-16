@@ -1,6 +1,9 @@
-// Offline engine: saves the whole app on first open, then serves it from the device.
-// When online, it quietly refreshes the saved copy so new words show up on the next open.
-const VERSION = '805d5b9efd';
+// Offline engine: keeps the whole app on the device, so it opens fast and works without internet.
+// An update only downloads the files that changed (the rest is copied from the copy already saved), a few at a time,
+// and if the app is closed halfway through, the next open carries on where it stopped instead of starting over.
+// While the app is in use, files come straight from the device; nothing is downloaded again in the background.
+// (scripts/build.mjs only rewrites the VERSION and ASSETS lines below, so this code survives a rebuild.)
+const VERSION = 'a9f0ce1612';
 const CACHE = 'a02-' + VERSION;
 const ASSETS = [
   './',
@@ -803,14 +806,48 @@ const ASSETS = [
   './quest/img/walk_2.png'
 ];
 
+const PREFIX = 'a02-';
+const AT_ONCE = 6;   // downloads running side by side during an update
+
+// save one file into the new copy: skip it if an earlier try already saved it,
+// reuse the old copy if the server says it has not changed (304), otherwise download it
+async function saveOne(cache, olds, url) {
+  if (await cache.match(url)) return;
+  let prev = null;
+  for (const old of olds) { prev = await old.match(url); if (prev) break; }
+  const headers = {};
+  if (prev && prev.headers.get('ETag')) headers['If-None-Match'] = prev.headers.get('ETag');
+  else if (prev && prev.headers.get('Last-Modified')) headers['If-Modified-Since'] = prev.headers.get('Last-Modified');
+  const res = await fetch(new Request(url, { cache: 'no-store', headers }));
+  if (res.status === 304 && prev) return cache.put(url, prev);
+  if (!res.ok) throw new Error(url + ': HTTP ' + res.status);
+  return cache.put(url, res);
+}
+
+async function saveAll() {
+  const cache = await caches.open(CACHE);
+  const names = (await caches.keys()).filter((k) => k.startsWith(PREFIX) && k !== CACHE);
+  const olds = await Promise.all(names.map((k) => caches.open(k)));
+  const queue = ASSETS.slice();
+  let failed = null;
+  async function worker() {
+    while (queue.length && !failed) {
+      const url = queue.shift();
+      try { await saveOne(cache, olds, url); } catch (e) { failed = e; }
+    }
+  }
+  await Promise.all(Array.from({ length: AT_ONCE }, worker));
+  if (failed) throw failed;   // the files saved so far stay, so the next try only fetches the rest
+}
+
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  event.waitUntil(saveAll().then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('a02-') && k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith(PREFIX) && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -818,18 +855,17 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
-  event.respondWith(
-    caches.match(req, { ignoreSearch: true }).then((hit) => {
-      const refresh = fetch(req)
-        .then((res) => {
-          if (res && res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE).then((c) => c.put(req, copy));
-          }
-          return res;
-        })
-        .catch(() => hit);
-      return hit || refresh;
-    })
-  );
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    const hit = await cache.match(req, { ignoreSearch: true });
+    if (hit) return hit;
+    try {
+      const res = await fetch(req);
+      if (res && res.ok && res.type === 'basic' && !req.headers.get('range')) cache.put(req, res.clone());
+      return res;
+    } catch (e) {
+      const any = await caches.match(req, { ignoreSearch: true });   // offline: an older saved copy is better than nothing
+      return any || Response.error();
+    }
+  })());
 });

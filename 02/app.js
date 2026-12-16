@@ -822,7 +822,7 @@
   function syncNav() {
     var m = app.querySelector('.tabmark');
     nav.hidden = !m;
-    homeFab.hidden = !!m || (location.hash || '#/') === '#/';
+    homeFab.hidden = !!m || (location.hash || '#/') === '#/' || !!app.querySelector('.qst');   // the story game has its own ✕
     document.body.classList.toggle('fabon', !homeFab.hidden);   // the screen shrinks above the button, so it never covers anything
     if (m) Array.prototype.forEach.call(nav.querySelectorAll('.tab'), function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === m.getAttribute('data-tab')); });
   }

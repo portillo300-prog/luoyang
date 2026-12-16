@@ -31,6 +31,7 @@ const C = sandbox.window.CONTENT;
     if (ce.length) { console.error('\nCOMIC ERRORS (' + ce.length + '):\n - ' + ce.join('\n - ')); process.exit(1); }
     console.log('comic checks passed'); }
   { const { execFileSync } = await import('node:child_process'); execFileSync('node', [path.join(root, 'scripts', 'check-say.cjs')], { stdio: 'inherit' }); }
+{ const { execFileSync } = await import('node:child_process'); execFileSync('node', [path.join(root, 'scripts', 'check-quest.cjs')], { stdio: 'inherit' }); }
   // the published files must not mention AI either (Oscar's discretion rule)
   const bad = [];
   for (const f of fs.readdirSync(root)) {
@@ -115,10 +116,12 @@ console.log(`strokes.js: ${Object.keys(out).length} characters (${[...need.value
 
 // stamp a version so devices refresh their offline copy
 const audioFiles = fs.existsSync(path.join(root, 'audio')) ? fs.readdirSync(path.join(root, 'audio')).filter((f) => f.endsWith('.m4a')).sort().map((f) => 'audio/' + f) : [];
-const core = ['index.html', 'styles.css', 'app.js', 'fx.js', 'garden.js', 'pet.js', 'games.js', 'games2.js', 'games3.js', 'fill.js', 'unit.js', 'phrases.js', 'wordtap.js', 'comic-data.js', 'comic.js', 'words.js', 'content.js', 'trad.js', 'strokes.js', 'audio-manifest.js', 'audio-own.js', 'own-voice.js', 'manifest.webmanifest', 'vendor/hanzi-writer.min.js'];
+const core = ['index.html', 'styles.css', 'app.js', 'fx.js', 'garden.js', 'pet.js', 'games.js', 'games2.js', 'games3.js', 'fill.js', 'unit.js', 'phrases.js', 'wordtap.js', 'comic-data.js', 'comic.js', 'quest.css', 'say-pitch.js', 'quest-lines.js', 'quest.js', 'words.js', 'content.js', 'trad.js', 'strokes.js', 'audio-manifest.js', 'audio-own.js', 'own-voice.js', 'manifest.webmanifest', 'vendor/hanzi-writer.min.js'];
 // comic pictures + dialogue audio (comic/<unit>/*.jpg, comic/<unit>/a/*.m4a), so the comic works offline too
 const comicFiles = [];
 (function walk(d) { if (!fs.existsSync(path.join(root, d))) return; for (const f of fs.readdirSync(path.join(root, d)).sort()) { const r = d + '/' + f; if (fs.statSync(path.join(root, r)).isDirectory()) walk(r); else if (/\.(jpg|m4a)$/.test(f)) comicFiles.push(r); } })('comic');
+// story game pictures + new voice lines (quest/img/*, quest/a/*)
+(function walk(d) { if (!fs.existsSync(path.join(root, d))) return; for (const f of fs.readdirSync(path.join(root, d)).sort()) { const r = d + '/' + f; if (fs.statSync(path.join(root, r)).isDirectory()) walk(r); else if (/\.(jpg|png|m4a)$/.test(f)) comicFiles.push(r); } })('quest');
 const files = [...core, ...audioFiles, ...comicFiles];
 const h = crypto.createHash('sha1');
 for (const f of files) h.update(fs.readFileSync(path.join(root, f)));

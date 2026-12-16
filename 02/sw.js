@@ -1,6 +1,6 @@
 // Offline engine: saves the whole app on first open, then serves it from the device.
 // When online, it quietly refreshes the saved copy so new words show up on the next open.
-const VERSION = '070f41d1eb';
+const VERSION = '805d5b9efd';
 const CACHE = 'a02-' + VERSION;
 const ASSETS = [
   './',
@@ -19,6 +19,10 @@ const ASSETS = [
   './wordtap.js',
   './comic-data.js',
   './comic.js',
+  './quest.css',
+  './say-pitch.js',
+  './quest-lines.js',
+  './quest.js',
   './words.js',
   './content.js',
   './trad.js',
@@ -751,7 +755,52 @@ const ASSETS = [
   './comic/u1/p11.jpg',
   './comic/u1/p12.jpg',
   './comic/u1/p13.jpg',
-  './comic/u1/p14.jpg'
+  './comic/u1/p14.jpg',
+  './quest/a/Q01.m4a',
+  './quest/a/Q02.m4a',
+  './quest/a/Q03.m4a',
+  './quest/a/Q04.m4a',
+  './quest/a/Q05.m4a',
+  './quest/a/Q06.m4a',
+  './quest/a/Q07.m4a',
+  './quest/a/Q08.m4a',
+  './quest/a/Q09.m4a',
+  './quest/a/Q10.m4a',
+  './quest/img/c1_stand.png',
+  './quest/img/c1_talk.png',
+  './quest/img/c2_bow.png',
+  './quest/img/c2_stand.png',
+  './quest/img/hero_cheer.png',
+  './quest/img/hero_note.png',
+  './quest/img/hero_stand.png',
+  './quest/img/hero_think.png',
+  './quest/img/hero_tissue.png',
+  './quest/img/hero_wave.png',
+  './quest/img/host_stand.png',
+  './quest/img/host_talk.png',
+  './quest/img/judge2_reach.png',
+  './quest/img/judge2_stand.png',
+  './quest/img/judge_stand.png',
+  './quest/img/judge_tear.png',
+  './quest/img/o_cert1.png',
+  './quest/img/o_cert2.png',
+  './quest/img/o_cert3.png',
+  './quest/img/o_clip.png',
+  './quest/img/o_clock.png',
+  './quest/img/o_mosquito.png',
+  './quest/img/o_note.png',
+  './quest/img/o_pen.png',
+  './quest/img/o_tissue.png',
+  './quest/img/o_trophy.png',
+  './quest/img/r_hallway.jpg',
+  './quest/img/r_interview.jpg',
+  './quest/img/r_lobby.jpg',
+  './quest/img/r_studio.jpg',
+  './quest/img/sofa_awake.png',
+  './quest/img/sofa_shh.png',
+  './quest/img/sofa_write.png',
+  './quest/img/walk_1.png',
+  './quest/img/walk_2.png'
 ];
 
 self.addEventListener('install', (event) => {

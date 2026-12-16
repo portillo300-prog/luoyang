@@ -21,6 +21,7 @@
     (A.allLessons || []).forEach(function (L) { if (L.hidden) return; r.push('#/l/' + L.id, '#/w/' + L.id + '/0', '#/r/' + L.id + '/0', '#/q/' + L.id); });
     (C.units || []).forEach(function (u) { r.push('#/study/' + u.id, '#/study/' + u.id + '/quiz'); });
     (C.units || []).forEach(function (u) { if (A.hasComic && A.hasComic(u.id)) r.push('#/comic/' + u.id); });
+    (C.units || []).forEach(function (u) { if (A.hasQuest && A.hasQuest(u.id)) r.push('#/quest/' + u.id); });
     (A.games || []).forEach(function (g) { r.push('#/g/' + g.id, '#/g/' + g.id + '/play'); });
     ['bubbles', 'fish', 'stars'].forEach(function (id) { /* retired games stay reachable: make sure they do not crash */ if (!(A.games || []).some(function (g) { return g.id === id; })) return; });
     return r.filter(function (x, i) { return r.indexOf(x) === i; });
@@ -29,7 +30,7 @@
   function overflow() {
     var W = document.documentElement.clientWidth, bad = [];
     document.querySelectorAll('body *').forEach(function (e) {
-      if (e.closest('.arena') || e.closest('.sheet') || e.closest('.selbar')) return;   // things that move or slide on purpose
+      if (e.closest('.arena') || e.closest('.sheet') || e.closest('.selbar') || e.closest('.adv-stage')) return;   // story-game stage: clipped, people walk in from off-screen   // things that move or slide on purpose
       var b = e.getBoundingClientRect();
       if (b.width > 0 && (b.right > W + 2 || b.left < -2)) bad.push((typeof e.className === 'string' && e.className ? e.className.split(' ')[0] : e.tagName.toLowerCase()) + '@' + Math.round(b.right));
     });

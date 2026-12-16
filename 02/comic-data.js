@@ -69,9 +69,9 @@ window.COMIC = {
       ] },
       { img: 'p13', narr: ['4.4', '4.5'], bubbles: [
         { who: 'h3', s: '我家住一楼，蚊子多。昨晚半夜我被蚊子叮醒了，我怕我老婆再被吵醒，所以后半夜就在为她赶蚊子。', t: '我家住一樓，蚊子多。昨晚半夜我被蚊子叮醒了，我怕我老婆再被吵醒，所以後半夜就在為她趕蚊子。', en: 'We live on the first floor, and there are lots of mosquitoes. Last night a mosquito bit me awake around midnight. I was afraid my wife would be woken up again, so I spent the rest of the night chasing mosquitoes away for her.', lit: 1 }
-      ], check: { q: { s: '两个人都没睡好。为什么？', t: '兩個人都沒睡好。為什麼？' }, en: 'Neither of them slept well. Why?',
-        choices: [{ s: '他为她赶蚊子，她让他靠着睡觉。', t: '他為她趕蚊子，她讓他靠著睡覺。' }, { s: '他们吵架了，所以都很累。', t: '他們吵架了，所以都很累。' }, { s: '电台的评委让他们等了很久。', t: '電台的評委讓他們等了很久。' }], answer: 0,
-        why: 'Each one gave up sleep for the other. That is why they win.' } },
+      ], check: { q: { s: '男人为什么那么累？', t: '男人為什麼那麼累？' }, en: 'Why is the man so tired?',
+        choices: [{ s: '后半夜他一直在为老婆赶蚊子。', t: '後半夜他一直在為老婆趕蚊子。' }, { s: '他们昨晚吵架了。', t: '他們昨晚吵架了。' }, { s: '他昨晚工作到很晚。', t: '他昨晚工作到很晚。' }], answer: 0,
+        why: 'He gave up his sleep for her; she gave up the contest for his. That is why they win.' } },
       { img: 'p14', narr: ['5.0', '5.1', '5.2'], bubbles: [
         { who: 'host', s: '"患难与共夫妻"——第一对！"相敬如宾夫妻"——第二对！', t: '「患難與共夫妻」——第一對！「相敬如賓夫妻」——第二對！', en: '"Through Thick and Thin Couple": the first couple! "Respect Like Guests Couple": the second!' },
         { who: 'host', s: '真正的"最恩爱夫妻"奖，给第三对夫妻！', t: '真正的「最恩愛夫妻」獎，給第三對夫妻！', en: 'And the true "Most Loving Couple" award goes to the third couple!' }

@@ -1,0 +1,9 @@
+App 03 - 时差 Shíchā ("time gap")
+Save-name prefix: a03  (saved data "a03....")
+Oscar's story app: an antique shop in the U.S. where each object is a chapter. Chapter 1 = 茶杯 The Teacup (1987).
+DRAFT on branch app-03-antique-shop-draft. Not merged, not published.
+Plan and story notes: the "Story-game Chinese app: idea map" Claude doc.
+Files: index.html, styles.css, app.js (shop, reading, torn letter, forgery, talk), battle.js (memory battle),
+data.js (Chapter 1 text, words, games), strokes.js (stroke data for battle words, simplified + traditional),
+art.js (small drawn objects), art/ (scene pictures), vendor/hanzi-writer.min.js (same patched copy as Elena's app).
+Voice: the device's own Chinese voice for now (speechSynthesis).

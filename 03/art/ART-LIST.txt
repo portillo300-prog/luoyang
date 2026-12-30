@@ -1,0 +1,9 @@
+Chapter 1 art, made in Canva (ink-and-watercolor style, 4:3). Files here are small previews (200x150).
+Full-size versions (2336x1760) are in Oscar's Canva library under these media ids:
+s1.png  MAHfOBzneEA  rainy old street, the shop door open
+s2.png  MAHfOBGkHwg  the teacup and the empty two-cup box
+s3.png  MAHfOHMvvpk  1987 dawn: Xiulan pours tea, Zhiyuan watches
+s4.png  MAHfOHEm5XE  Zhiyuan leaves, the cup going into his pocket
+s5.png  MAHfOGea150  back in the shop, the cup still warm
+Not used (older tries): MAHfOJMOiaY, MAHfONlNwlk (box drawn with a cup inside, which the story doesn't have).
+Small objects beside the text are drawn in art.js for now; Canva cut-outs replace them later.

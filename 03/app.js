@@ -63,7 +63,13 @@
   function isDone(k) { return !!get('done', {})[k]; }
 
   /* ---------- header ---------- */
+  function paintBrand() {         // the app's name lives in data.js (SHICHA.app), so it can change in one place
+    var A = D.app || { s: '时差', t: '時差', py: 'Shíchā' };
+    document.querySelector('.brand .zh').textContent = state.script === 't' ? A.t : A.s;
+    document.querySelector('.brand .py').textContent = A.py; document.title = A.s + ' ' + A.py;
+  }
   function paintToggles() {
+    paintBrand();
     $('tScript').textContent = state.script === 't' ? '繁' : '简';
     $('tPy').classList.toggle('on', state.py);
   }

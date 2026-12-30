@@ -103,7 +103,9 @@
       '<div class="scene"><img src="' + img + '" alt="' + esc(S.en) + '" onerror="this.parentNode.style.display=\'none\'"></div>' +
       '<div class="reading"><div class="objs">' + objs + '</div>' +
       S.lines.map(function (l, i) {
-        return '<div class="line" data-i="' + i + '">' + line(l) +
+        if (l.turn && !isDone('turn-' + S.id + '-' + i)) return turnCard(l, i);
+        if (l.build && !isDone('build-' + S.id + '-' + i)) return '<div class="card torn build" data-b="' + i + '"><div class="who">✋ Your turn · drag the pieces</div><div class="en" style="margin:4px 0">' + esc(l.build.cue) + '</div><div data-g></div></div>';
+        return '<div class="line' + (l.mini ? ' mini' : '') + '" data-i="' + i + '">' + line(l) +
           '<div class="detail"><div class="pyline">' + esc(pyText(l.p)) + '</div><div class="en">' + esc(l.en) + '</div>' +
           '<button class="say" data-say="' + i + '" aria-label="Listen">🔊</button></div></div>';
       }).join('') + '</div>' +
@@ -113,6 +115,14 @@
           : '<button class="btn small" id="finish">Back to the shop</button>') +
       '</div>' +
       '<p class="muted" style="font-size:14px;margin-top:14px">Tap a line for pinyin, meaning and sound.</p>';
+    app.querySelectorAll('.build').forEach(function (el) {
+      var i = +el.getAttribute('data-b'), B = S.lines[i].build, pieces = state.script === 't' ? B.piecesT : B.pieces;
+      tileGame(el.querySelector('[data-g]'), pieces, function (got, msg) {
+        if (got.join('') === pieces.join('')) { msg.innerHTML = '<span class="ok">✓ ' + esc(pieces.join('') + B.end) + '</span>'; speak(B.pieces.join('')); done('build-' + S.id + '-' + i); setTimeout(function () { read(ci, si); }, 1500); }
+        else msg.innerHTML = '<span class="no">Not quite. Try another order.</span>';
+      });
+    });
+    app.querySelectorAll('.turn').forEach(function (el) { wireTurn(el, S, +el.getAttribute('data-t'), function () { read(ci, si); }); });
     app.querySelectorAll('.line').forEach(function (el) {
       el.onclick = function (e) {
         var i = +el.getAttribute('data-i');
@@ -124,23 +134,132 @@
     window.scrollTo(0, 0);
   }
 
-  /* ---------- tile builder (shared by torn letter and talk) ---------- */
+  /* ---------- your turn: say the character's line ---------- */
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  function turnCard(l, i) {
+    var T = l.turn, who = state.script === 't' ? T.asT : T.as;
+    return '<div class="card turn" data-t="' + i + '">' +
+      '<div class="who">🎙 Your turn' + (T.word ? ' · one word, listen for the tones' : '') + ' · you are ' + esc(who) + '</div>' +
+      '<div class="en" style="font-size:17px;margin:4px 0 8px">' + esc(T.cue) + '</div>' +
+      '<div class="row"><button class="btn small" data-act="speak">🎙 Say it in Chinese</button>' +
+      '<button class="btn ghost small" data-act="hear">🔊 Hear it</button>' +
+      '<button class="btn ghost small" data-act="show">Show the line</button></div>' +
+      '<div class="msg" data-r></div><div data-target hidden style="font-size:22px;line-height:1.9"></div></div>';
+  }
+  function norm(z) { return (z || '').replace(/[\s，。？！、：；“”‘’《》…,.?!:;"'·]/g, ''); }
+  function lcsMask(target, heard) {      // which target characters were heard, in order
+    var a = target.split(''), b = heard.split(''), n = a.length, m = b.length, dp = [];
+    for (var x = 0; x <= n; x++) { dp.push(new Array(m + 1).fill(0)); }
+    for (x = n - 1; x >= 0; x--) for (var y = m - 1; y >= 0; y--) dp[x][y] = a[x] === b[y] ? dp[x + 1][y + 1] + 1 : Math.max(dp[x + 1][y], dp[x][y + 1]);
+    var mask = a.map(function () { return false; }); x = 0; y = 0;
+    while (x < n && y < m) { if (a[x] === b[y]) { mask[x] = true; x++; y++; } else if (dp[x + 1][y] >= dp[x][y + 1]) x++; else y++; }
+    return mask;
+  }
+  function showTarget(el, T, mask) {
+    var z = state.script === 't' ? T.sayT : T.say, h = '', k = 0;
+    for (var i = 0; i < z.length; i++) {
+      var p = T.p[i], isHan = !!p;
+      var cls = isHan && mask ? (mask[k++] ? 'ok' : 'no') : '';
+      h += isHan ? '<ruby class="' + cls + '">' + esc(z[i]) + '<rt class="t' + tone(p) + '">' + esc(mark(p)) + '</rt></ruby>' : esc(z[i]);
+    }
+    el.innerHTML = h; el.hidden = false;
+  }
+  function wireTurn(el, S, i, after) {
+    var l = S.lines[i], T = l.turn, r = el.querySelector('[data-r]'), tg = el.querySelector('[data-target]'), tries = 0;
+    function pass(msg) {
+      done('turn-' + S.id + '-' + i);
+      r.innerHTML = '<span class="ok">' + msg + '</span>';
+      speak(T.say);
+      setTimeout(after, 2200);
+    }
+    el.querySelector('[data-act="hear"]').onclick = function () { speak(T.say); };
+    el.querySelector('[data-act="show"]').onclick = function () { showTarget(tg, T, null); };
+    el.querySelector('[data-act="speak"]').onclick = function () {
+      if (!SR) { r.innerHTML = 'The speaking check needs Safari or Chrome. Say it aloud anyway, then <button class="btn ghost small" data-act="said">I said it</button>'; bindSaid(); return; }
+      var rec = new SR(); rec.lang = 'zh-CN'; rec.interimResults = false; rec.maxAlternatives = 5;
+      r.innerHTML = '🎙 Listening… speak now.';
+      rec.onresult = function (e) {
+        var target = norm(T.say), best = null, bestScore = -1;
+        for (var a = 0; a < e.results[0].length; a++) {
+          var heard = norm(e.results[0][a].transcript), m = lcsMask(target.split('').filter(function (c) { return /[\u4e00-\u9fff]/.test(c); }).join(''), heard);
+          var sc = m.filter(Boolean).length / m.length;
+          if (sc > bestScore) { bestScore = sc; best = { heard: e.results[0][a].transcript, mask: m }; }
+        }
+        tries++;
+        showTarget(tg, T, best.mask);
+        if (bestScore >= (T.word ? 1 : 0.85)) pass('✓ ' + (bestScore === 1 ? 'Perfect.' : 'Got it.') + ' It heard: ' + esc(best.heard));
+        else r.innerHTML = '<span class="no">It heard: ' + esc(best.heard) + '</span><br><span class="en">Red characters were missed, often a tone or a sound. Check the tone colors, listen and try again.</span>' +
+          (tries >= 3 ? ' <button class="btn ghost small" data-act="said">Move on</button>' : '');
+        bindSaid();
+      };
+      rec.onerror = function (e) {
+        if (e.error === 'not-allowed' || e.error === 'service-not-allowed' || e.error === 'audio-capture')
+          r.innerHTML = 'Speaking check isn\'t available here (the microphone is off for this page). Open the preview in Safari to use it, or say it aloud and tap <button class="btn ghost small" data-act="said">I said it</button>';
+        else r.innerHTML = 'I didn\'t catch that. Tap 🎙 and try again.';
+        bindSaid();
+      };
+      try { rec.start(); } catch (err) { r.textContent = 'The microphone could not start.'; }
+    };
+    function bindSaid() { var b = el.querySelector('[data-act="said"]'); if (b) b.onclick = function () { showTarget(tg, T, null); pass('Line unlocked.'); }; }
+  }
+
+  /* ---------- tile builder: tap a tile, or drag it, to place it; drag inside the answer to reorder ---------- */
   function tileGame(host, tiles, onCheck) {
     var picked = [];
-    host.innerHTML = '<div class="slots" id="slots"></div><div class="tiles" id="tiles"></div><div class="msg" id="msg"></div>' +
-      '<div class="row"><button class="btn ghost small" id="clr">Clear</button><button class="btn small" id="chk">Check</button></div>';
+    host.innerHTML = '<div class="slots" data-slots></div><div class="tiles" data-tiles></div><div class="msg" data-msg></div>' +
+      '<div class="row"><button class="btn ghost small" data-clr>Clear</button><button class="btn small" data-chk>Check</button></div>';
+    var slots = host.querySelector('[data-slots]'), pool = host.querySelector('[data-tiles]'), msg = host.querySelector('[data-msg]');
     var order = shuffle(tiles.map(function (t, i) { return i; }));
     function paint() {
-      $('slots').innerHTML = picked.map(function (i, k) { return '<button class="tile" data-k="' + k + '">' + esc(tiles[i]) + '</button>'; }).join('');
-      $('tiles').innerHTML = order.map(function (i) { return '<button class="tile' + (picked.indexOf(i) >= 0 ? ' used' : '') + '" data-i="' + i + '">' + esc(tiles[i]) + '</button>'; }).join('');
+      slots.innerHTML = picked.length ? picked.map(function (i, k) { return '<button class="tile" data-k="' + k + '">' + esc(tiles[i]) + '</button>'; }).join('') : '<span class="muted" style="font-size:14px">Drag or tap the pieces here</span>';
+      pool.innerHTML = order.map(function (i) { return '<button class="tile' + (picked.indexOf(i) >= 0 ? ' used' : '') + '" data-i="' + i + '">' + esc(tiles[i]) + '</button>'; }).join('');
     }
-    host.onclick = function (e) {
-      var b = e.target.closest('button'); if (!b) return;
-      if (b.hasAttribute('data-i')) { var i = +b.getAttribute('data-i'); if (picked.indexOf(i) < 0) picked.push(i); paint(); }
-      else if (b.hasAttribute('data-k')) { picked.splice(+b.getAttribute('data-k'), 1); paint(); }
-      else if (b.id === 'clr') { picked = []; $('msg').textContent = ''; paint(); }
-      else if (b.id === 'chk') onCheck(picked.map(function (i) { return tiles[i]; }), $('msg'));
-    };
+    function slotIndexAt(x, y) {       // where in the answer row a drop at (x, y) lands
+      var kids = slots.querySelectorAll('[data-k]'), idx = kids.length;
+      for (var n = 0; n < kids.length; n++) { var r = kids[n].getBoundingClientRect(); if (y < r.bottom && (y < r.top || x < r.left + r.width / 2)) { idx = n; break; } }
+      return idx;
+    }
+    function inside(el, x, y) { var r = el.getBoundingClientRect(); return x >= r.left - 10 && x <= r.right + 10 && y >= r.top - 10 && y <= r.bottom + 10; }
+    var drag = null;
+    host.addEventListener('pointerdown', function (e) {
+      var t = e.target.closest('.tile'); if (!t || t.classList.contains('used')) return;
+      drag = { el: t, x0: e.clientX, y0: e.clientY, moved: false, ghost: null, from: t.hasAttribute('data-k') ? 'slot' : 'pool',
+        id: t.hasAttribute('data-k') ? +t.getAttribute('data-k') : +t.getAttribute('data-i') };
+      try { t.setPointerCapture(e.pointerId); } catch (er) {}
+    });
+    host.addEventListener('pointermove', function (e) {
+      if (!drag) return;
+      var dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
+      if (!drag.moved && Math.abs(dx) + Math.abs(dy) < 8) return;
+      if (!drag.moved) {
+        drag.moved = true; var r = drag.el.getBoundingClientRect();
+        drag.ghost = drag.el.cloneNode(true); drag.ghost.className = 'tile ghost';
+        drag.ghost.style.cssText = 'position:fixed;left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;z-index:30;pointer-events:none';
+        drag.ox = drag.x0 - r.left; drag.oy = drag.y0 - r.top; document.body.appendChild(drag.ghost); drag.el.style.opacity = '.3';
+      }
+      drag.ghost.style.left = (e.clientX - drag.ox) + 'px'; drag.ghost.style.top = (e.clientY - drag.oy) + 'px';
+      slots.classList.toggle('over', inside(slots, e.clientX, e.clientY));
+      e.preventDefault();
+    });
+    function endDrag(e) {
+      if (!drag) return; var d = drag; drag = null; slots.classList.remove('over');
+      if (d.ghost) d.ghost.remove(); d.el.style.opacity = '';
+      if (!d.moved) {                                   // a tap
+        if (d.from === 'pool') { if (picked.indexOf(d.id) < 0) picked.push(d.id); } else picked.splice(d.id, 1);
+        msg.textContent = ''; paint(); return;
+      }
+      var over = inside(slots, e.clientX, e.clientY);
+      if (d.from === 'pool' && over) { if (picked.indexOf(d.id) < 0) picked.splice(slotIndexAt(e.clientX, e.clientY), 0, d.id); }
+      else if (d.from === 'slot') {
+        var item = picked.splice(d.id, 1)[0];
+        if (over) { var at = slotIndexAt(e.clientX, e.clientY); if (at > d.id) at--; picked.splice(Math.max(0, at), 0, item); }
+      }
+      msg.textContent = ''; paint();
+    }
+    host.addEventListener('pointerup', endDrag);
+    host.addEventListener('pointercancel', function () { if (drag) { if (drag.ghost) drag.ghost.remove(); drag.el.style.opacity = ''; drag = null; } });
+    host.querySelector('[data-clr]').onclick = function () { picked = []; msg.textContent = ''; paint(); };
+    host.querySelector('[data-chk]').onclick = function () { onCheck(picked.map(function (i) { return tiles[i]; }), msg); };
     paint();
   }
 

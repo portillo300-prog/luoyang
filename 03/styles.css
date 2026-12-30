@@ -145,3 +145,10 @@ body.handheld .pill { background: #3d3022; color: #f0c674; border-color: #5a4630
 .opts { display: grid; grid-template-columns: 1fr; gap: 4px; margin-top: 4px; }
 .opts button { text-align: left; border: 2px solid #3b2310; background: #fbe4a8; font: 13px "Courier New", monospace; padding: 3px 6px; color: #3b2310; }
 .timer { height: 4px; background: #3b2310; transition: width linear; }
+.turn { margin: 10px 0; border-color: var(--lav); background: #f5f0fa; }
+.turn ruby.ok { color: var(--green); } .turn ruby.no { color: var(--red); text-decoration: underline wavy; }
+.line.mini { font-size: 18px; color: var(--ink2); padding-left: 18px; border-left: 3px solid var(--lav); }
+.tile { touch-action: none; user-select: none; -webkit-user-select: none; }
+.tile.ghost { box-shadow: 0 10px 20px -8px rgba(0,0,0,.4); transform: scale(1.06); }
+.slots.over { border-color: var(--red); background: #fff3e6; }
+.build { margin: 10px 0; }

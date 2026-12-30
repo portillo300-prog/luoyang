@@ -1,0 +1,17 @@
+{
+  "name": "风知道 Fēng zhīdào",
+  "short_name": "风知道",
+  "description": "A Chinese story game: an antique shop where old objects hold untold stories.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f4ecdd",
+  "theme_color": "#f4ecdd",
+  "lang": "zh-Hans",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

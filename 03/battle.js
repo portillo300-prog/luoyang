@@ -73,7 +73,7 @@
     clearAll(); G.busy = false;
     var z = G.script === 't' ? w.t : w.s, chars = z.split('');
     say('<span class="big">Write: "' + ctx.esc(w.en) + '"</span><br>' + chars.length + ' characters · ' + (G.script === 't' ? '繁體' : '简体') +
-      (w.s !== w.t ? ' (A switches)' : '') + (G.combo ? '<br>Next hit: ' + dmg(G.combo + 1) : ''));
+      (w.s !== w.t ? ' (A switches)' : '') + (w.k ? ' · ' + ({ spoken: '口语 everyday', hsk: 'HSK', written: '书面 written' }[w.k] || '') : '') + (G.combo ? '<br>Next hit: ' + dmg(G.combo + 1) : ''));
     var pad = $('pad'); pad.innerHTML = '';
     var boxes = chars.map(function () { var b = document.createElement('div'); b.className = 'wbox'; pad.appendChild(b); return b; });
     var mistakes = 0, idx = 0;

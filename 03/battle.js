@@ -147,12 +147,12 @@
   function win() {
     clearAll(); ctx.done('battle'); $('pad').innerHTML = '';
     say('<span class="big">遗忘兽被打败了！</span><br>You remembered. The dust settles, and the shop is quiet again.<div class="opts"><button id="again">Play again</button><button id="home">Back to the shop</button></div>');
-    $('again').onclick = function () { B.start(host, ctx); }; $('home').onclick = function () { location.hash = '#/'; };
+    $('again').onclick = function () { B.start(host, ctx); }; $('home').onclick = function () { ctx.nav(''); };
   }
   function lose() {
     clearAll(); $('pad').innerHTML = '';
     say('<span class="big">你忘了……</span><br>The beast wins this time. The words it ate come back first next round.<div class="opts"><button id="again">Try again</button><button id="home">Back to the shop</button></div>');
-    $('again').onclick = function () { B.start(host, ctx); }; $('home').onclick = function () { location.hash = '#/'; };
+    $('again').onclick = function () { B.start(host, ctx); }; $('home').onclick = function () { ctx.nav(''); };
   }
   window.BATTLE = B;
 })();

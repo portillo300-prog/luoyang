@@ -9,6 +9,8 @@
   function get(k, d) { try { var v = localStorage.getItem(KEY + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }
   function set(k, v) { try { localStorage.setItem(KEY + k, JSON.stringify(v)); } catch (e) {} }
   var state = { script: get('script', 's'), py: get('py', false) };
+  var here = '';   // the current screen, e.g. "read/c1/2" (kept in the page, not in the address)
+  function nav(h) { here = String(h || '').replace(/^#\/?/, ''); route(); try { window.scrollTo(0, 0); } catch (e) {} }
 
   /* ---------- helpers ---------- */
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -67,7 +69,7 @@
   }
   $('tScript').onclick = function () { state.script = state.script === 's' ? 't' : 's'; set('script', state.script); paintToggles(); route(); };
   $('tPy').onclick = function () { state.py = !state.py; set('py', state.py); paintToggles(); route(); };
-  $('back').onclick = function () { location.hash = '#/'; };
+  $('back').onclick = function () { nav(''); };
 
   /* ---------- the shop (home) ---------- */
   function home() {
@@ -92,7 +94,7 @@
 
   /* ---------- reading ---------- */
   function read(ci, si) {
-    var S = C.sections[si]; if (!S) { location.hash = '#/'; return; }
+    var S = C.sections[si]; if (!S) { nav(''); return; }
     var img = S.img === 's2' || S.img === 's5' ? 'art/' + S.img + '.png' : 'art/' + S.img + '.png';
     var objs = (S.objs || []).map(function (k) { return ART[k] || ''; }).join('');
     app.innerHTML =
@@ -118,7 +120,7 @@
         el.classList.toggle('open');
       };
     });
-    var f = $('finish'); if (f) f.onclick = function () { done('read-c1'); toast('Chapter 1 read. The battle is open.'); location.hash = '#/'; };
+    var f = $('finish'); if (f) f.onclick = function () { done('read-c1'); toast('Chapter 1 read. The battle is open.'); nav(''); };
     window.scrollTo(0, 0);
   }
 
@@ -210,10 +212,10 @@
 
   /* ---------- router ---------- */
   document.addEventListener('click', function (e) {
-    var g = e.target.closest('[data-go]'); if (g) { location.hash = g.getAttribute('data-go'); }
+    var g = e.target.closest('[data-go]'); if (g) { nav(g.getAttribute('data-go')); }
   });
   function route() {
-    var h = location.hash.replace(/^#\/?/, '').split('/');
+    var h = here.split('/');
     document.body.classList.remove('handheld');
     $('back').hidden = !h[0];
     app.onclick = null;
@@ -222,11 +224,10 @@
     else if (h[0] === 'torn') torn(0);
     else if (h[0] === 'forgery') forgery(0);
     else if (h[0] === 'talk') talk(0);
-    else if (h[0] === 'battle' && window.BATTLE) window.BATTLE.start(app, { C: C, state: state, speak: speak, pyWord: pyWord, toast: toast, esc: esc, done: done });
+    else if (h[0] === 'battle' && window.BATTLE) window.BATTLE.start(app, { C: C, state: state, speak: speak, pyWord: pyWord, toast: toast, esc: esc, done: done, nav: nav });
     else home();
   }
-  window.addEventListener('hashchange', route);
-  window.SHI = { route: route };
+  window.SHI = { route: route, nav: nav };
   paintToggles();
   document.addEventListener('DOMContentLoaded', route);
   if (document.readyState !== 'loading') setTimeout(route, 0);

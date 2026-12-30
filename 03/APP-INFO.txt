@@ -1,4 +1,4 @@
-App 03 - 时差 Shíchā ("time gap")
+App 03 - 风知道 Fēng zhīdào ("the wind knows"); earlier working name 时差
 Save-name prefix: a03  (saved data "a03....")
 Oscar's story app: an antique shop in the U.S. where each object is a chapter. Chapter 1 = 茶杯 The Teacup (1987).
 DRAFT on branch app-03-antique-shop-draft. Not merged, not published.

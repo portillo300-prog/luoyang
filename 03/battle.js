@@ -31,7 +31,7 @@
     document.body.classList.add('handheld');
     G = { me: 40, meMax: 40, foe: 80, foeMax: 80, combo: 0, turn: 0, queue: shuffle(C.words), script: state.script, busy: false };
     host.innerHTML =
-      '<div class="shell"><div class="bezel"><div class="lbl">◂ 时差 · 记忆之战 ▸</div>' +
+      '<div class="shell"><div class="bezel"><div class="lbl">◂ 风知道 · 记忆之战 ▸</div>' +
         '<div class="lcd"><div class="arena" id="arena">' +
           '<div class="hpbox foe"><b>遗忘兽</b> Lv.3<div class="hpbar"><i id="hpFoe" style="width:100%"></i></div></div>' +
           '<div class="fighter foe" id="foe"></div><div class="fighter me" id="me"></div>' +

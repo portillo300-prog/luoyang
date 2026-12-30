@@ -1,4 +1,4 @@
-/* 时差 Shíchā — Oscar's story app. Draft, Chapter 1.
+/* 风知道 Fēng zhīdào ("the wind knows") — Oscar's story app. Draft, Chapter 1.
    Screens: #/ (the shop), #/read/<chapter>/<section>, #/torn, #/forgery, #/talk, #/battle (battle.js).
    Saved on this device only, under keys that start with "a03.". */
 (function () {
@@ -64,7 +64,7 @@
 
   /* ---------- header ---------- */
   function paintBrand() {         // the app's name lives in data.js (SHICHA.app), so it can change in one place
-    var A = D.app || { s: '时差', t: '時差', py: 'Shíchā' };
+    var A = D.app || { s: '风知道', t: '風知道', py: 'Fēng zhīdào' };
     document.querySelector('.brand .zh').textContent = state.script === 't' ? A.t : A.s;
     document.querySelector('.brand .py').textContent = A.py; document.title = A.s + ' ' + A.py;
   }
@@ -82,6 +82,7 @@
     var read = isDone('read-c1');
     app.innerHTML =
       '<div class="hero"><img src="art/s1.png" alt="The antique shop on a rainy old street"><div class="cap"><div class="zh">' + (state.script === 't' ? '舊貨店' : '旧货店') + '</div><div>The antique shop</div></div></div>' +
+      (D.app && D.app.tag ? '<p class="tagline"><span class="zh">' + esc(state.script === 't' ? D.app.tag.t : D.app.tag.s) + '</span><br><span class="en">' + esc(D.app.tag.en) + '</span></p>' : '') +
       '<p class="muted">Every object here remembers someone. Touch one, and you\'ll live a moment of their time.</p>' +
       '<div class="shelf">' +
         '<button class="card obj" data-go="#/read/c1/0">' + ART.cup + '<div class="zh">' + txt(C.title) + '</div><div class="en">Ch. 1 · ' + C.en + ' · ' + C.year + '</div>' + (read ? '<span class="badge">read ✓</span>' : '<span class="badge">new</span>') + '</button>' +

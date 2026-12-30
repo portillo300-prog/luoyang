@@ -187,7 +187,7 @@
         }
         tries++;
         showTarget(tg, T, best.mask);
-        if (bestScore >= (T.word ? 1 : 0.85)) pass('✓ ' + (bestScore === 1 ? 'Perfect.' : 'Got it.') + ' It heard: ' + esc(best.heard));
+        if (bestScore >= (T.word ? 1 : 0.9)) pass('✓ ' + (bestScore === 1 ? 'Perfect.' : 'Got it.') + ' It heard: ' + esc(best.heard));
         else r.innerHTML = '<span class="no">It heard: ' + esc(best.heard) + '</span><br><span class="en">Red characters were missed, often a tone or a sound. Check the tone colors, listen and try again.</span>' +
           (tries >= 3 ? ' <button class="btn ghost small" data-act="said">Move on</button>' : '');
         bindSaid();

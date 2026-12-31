@@ -38,7 +38,8 @@
     var z = state.script === 't' ? l.t : l.s, h = '';
     for (var i = 0; i < z.length; i++) {
       var p = l.p[i];
-      if (p && state.py && p !== 'r5') h += '<ruby class="t' + tone(p) + '">' + esc(z[i]) + '<rt>' + esc(mark(p)) + '</rt></ruby>';
+      if (p && state.py && p !== 'r5') h += '<ruby class="t' + tone(p) + '" data-c="' + i + '">' + esc(z[i]) + '<rt>' + esc(mark(p)) + '</rt></ruby>';
+      else if (p) h += '<span data-c="' + i + '">' + esc(z[i]) + '</span>';
       else h += esc(z[i]);
     }
     return h;
@@ -91,7 +92,7 @@
       '</div>' +
       '<h3 style="margin-top:18px">Chapter 1 practice</h3>' +
       '<div class="modes">' +
-        '<button class="card mode battle" data-go="#/battle"><span class="zh">⚔ 记忆之战</span><span class="en">Memory battle: write the words to attack</span></button>' +
+        '<button class="card mode battle" data-go="#/battle"><span class="zh">⚔ 记忆之战</span><span class="en">Food battle: your dumpling 小笼 vs. street-food rivals. Write words from memory to attack</span></button>' +
         '<button class="card mode" data-go="#/torn"><span class="zh">撕碎的信</span><span class="en">Torn letter: put sentences back together</span>' + (isDone('torn') ? ' ✓' : '') + '</button>' +
         '<button class="card mode" data-go="#/forgery"><span class="zh">找假货</span><span class="en">Spot the forgery: find the broken sentence</span>' + (isDone('forgery') ? ' ✓' : '') + '</button>' +
         '<button class="card mode" data-go="#/talk"><span class="zh">王阿姨</span><span class="en">Talk to the neighbor: say it right</span>' + (isDone('talk') ? ' ✓' : '') + '</button>' +
@@ -121,7 +122,7 @@
         (si < C.sections.length - 1 ? '<button class="btn small" data-go="#/read/c1/' + (si + 1) + '">Next ›</button>'
           : '<button class="btn small" id="finish">Back to the shop</button>') +
       '</div>' +
-      '<p class="muted" style="font-size:14px;margin-top:14px">Tap a line for pinyin, meaning and sound.</p>';
+      '<p class="muted" style="font-size:14px;margin-top:14px">Tap a line for pinyin, meaning and sound. Press and hold a word to look it up or open it in Pleco.</p>';
     app.querySelectorAll('.build').forEach(function (el) {
       var i = +el.getAttribute('data-b'), B = S.lines[i].build, pieces = state.script === 't' ? B.piecesT : B.pieces;
       tileGame(el.querySelector('[data-g]'), pieces, function (got, msg) {
@@ -131,7 +132,9 @@
     });
     app.querySelectorAll('.turn').forEach(function (el) { wireTurn(el, S, +el.getAttribute('data-t'), function () { read(ci, si); }); });
     app.querySelectorAll('.line').forEach(function (el) {
+      lookupHold(el, function () { return S.lines[+el.getAttribute('data-i')]; });
       el.onclick = function (e) {
+        if (el._held) { el._held = false; return; }
         var i = +el.getAttribute('data-i');
         if (e.target.closest('.say')) { speak(S.lines[i].s); return; }
         el.classList.toggle('open');
@@ -336,6 +339,59 @@
     });
   }
 
+  /* ---------- press and hold a word: meaning, sound, Pleco (same Pleco link as Wándàn) ---------- */
+  var lk = document.createElement('div');
+  lk.className = 'lk'; lk.hidden = true;
+  lk.innerHTML = '<div class="lk-bg"></div><div class="lk-in" id="lkin"></div>';
+  document.body.appendChild(lk);
+  lk.querySelector('.lk-bg').onclick = closeLookup;
+  function closeLookup() { lk.hidden = true; document.querySelectorAll('.lkon').forEach(function (x) { x.classList.remove('lkon'); }); }
+  function copyText(t) { try { navigator.clipboard.writeText(t); } catch (e) {} }
+  function openPleco(t) {
+    copyText(t);
+    toast('Opening Pleco… (copied too)');
+    setTimeout(function () { window.location.href = 'plecoapi://x-callback-url/s?q=' + encodeURIComponent(t); }, 120);
+  }
+  function showLookup(L, a, n, lineEl) {
+    var G = C.gloss || {}, ws = L.s.substr(a, n), wt = L.t.substr(a, n), g = G[ws] || {}, w = state.script === 't' ? wt : ws;
+    var py = L.p.slice(a, a + n).filter(Boolean).map(mark).join(' ');
+    var line = state.script === 't' ? L.t : L.s;
+    lineEl.querySelectorAll('[data-c]').forEach(function (x) { var c = +x.getAttribute('data-c'); if (c >= a && c < a + n) x.classList.add('lkon'); });
+    $('lkin').innerHTML =
+      '<div class="lk-word">' + esc(w) + (ws !== wt ? '<span class="lk-alt">' + esc(state.script === 't' ? ws : wt) + '</span>' : '') + '</div>' +
+      '<div class="lk-py">' + esc(py) + '</div>' +
+      '<div class="lk-en">' + (g.en ? esc(g.en) : '<span class="muted">Not in this chapter\'s word list. Pleco has it.</span>') + (g.mine ? ' <span class="lk-tag">chapter word</span>' : '') + '</div>' +
+      '<div class="lk-btns"><button data-lk="say">🔊 Listen</button><button data-lk="pleco">📖 Pleco</button><button data-lk="copy">Copy</button></div>' +
+      '<button class="lk-line" data-lk="pleco-line">📖 Whole sentence in Pleco</button>';
+    $('lkin').onclick = function (e) {
+      var b = e.target.closest('[data-lk]'); if (!b) return;
+      var k = b.getAttribute('data-lk');
+      if (k === 'say') speak(ws);
+      if (k === 'pleco') openPleco(w);
+      if (k === 'copy') { copyText(w); toast('Copied ' + w); }
+      if (k === 'pleco-line') openPleco(line.replace(/[“”《》]/g, ''));
+    };
+    lk.hidden = false;
+  }
+  function lookupHold(el, getLine) {
+    var tm = 0, sx = 0, sy = 0;
+    el.addEventListener('pointerdown', function (e) {
+      var c = e.target.closest('[data-c]'); if (!c) return;
+      sx = e.clientX; sy = e.clientY;
+      clearTimeout(tm);
+      tm = setTimeout(function () {
+        var L = getLine(); if (!L || !L.seg) return;
+        var i = +c.getAttribute('data-c'), seg = L.seg.filter(function (q) { return i >= q[0] && i < q[0] + q[1]; })[0] || [i, 1];
+        el._held = true;
+        try { navigator.vibrate && navigator.vibrate(15); } catch (er) {}
+        showLookup(L, seg[0], seg[1], el);
+      }, 450);
+    });
+    function cancel(e) { if (e && e.type === 'pointermove' && Math.abs(e.clientX - sx) + Math.abs(e.clientY - sy) < 10) return; clearTimeout(tm); }
+    el.addEventListener('pointermove', cancel); el.addEventListener('pointerup', cancel); el.addEventListener('pointercancel', cancel);
+    el.addEventListener('contextmenu', function (e) { if (e.target.closest('[data-c]')) e.preventDefault(); });
+  }
+
   /* ---------- router ---------- */
   document.addEventListener('click', function (e) {
     var g = e.target.closest('[data-go]'); if (g) { nav(g.getAttribute('data-go')); }
@@ -350,7 +406,7 @@
     else if (h[0] === 'torn') torn(0);
     else if (h[0] === 'forgery') forgery(0);
     else if (h[0] === 'talk') talk(0);
-    else if (h[0] === 'battle' && window.BATTLE) window.BATTLE.start(app, { C: C, state: state, speak: speak, pyWord: pyWord, toast: toast, esc: esc, done: done, nav: nav });
+    else if (h[0] === 'battle' && window.BATTLE) window.BATTLE.start(app, { C: C, state: state, speak: speak, pyWord: pyWord, toast: toast, esc: esc, done: done, nav: nav, get: get, set: set });
     else home();
   }
   window.SHI = { route: route, nav: nav };

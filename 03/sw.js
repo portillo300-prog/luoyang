@@ -1,8 +1,8 @@
 /* 风知道: keeps the app working offline once it has been opened. Bump VERSION when files change. */
-var VERSION = 'a03-v4';
-var FILES = ['./', './index.html', './styles.css', './app.js', './battle.js', './art.js', './data.js', './strokes.js',
+var VERSION = 'a03-v5';
+var FILES = ['./', './index.html', './styles.css', './app.js', './audio.js', './battle.js', './art.js', './data.js', './strokes.js',
   './vendor/hanzi-writer.min.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
-  './art/s1.png', './art/s2.png', './art/s3.png', './art/s4.png', './art/s5.png'];
+  './art/s1.png', './art/s2.png', './art/s3.png', './art/s4.png', './art/s5.png', './mon/xlb-back.png', './mon/chuan.png', './mon/bao.png', './mon/hulu.png', './mon/yue.png'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); })); });
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k !== VERSION; }).map(function (k) { return caches.delete(k); })); }).then(function () { return self.clients.claim(); }));

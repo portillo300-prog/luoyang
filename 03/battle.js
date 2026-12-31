@@ -36,7 +36,7 @@
     if (dex().indexOf(P.id) < 0) P = CR().byId('xlb');
     var R = pickRival(), F = R.c, wins = +(ctx.get ? ctx.get('wins', 0) : 0) || 0;
     var flv = 3 + Math.min(12, wins), plv = 4 + Math.min(12, Math.floor(wins * 1.2));
-    G = { me: P.hp, meMax: P.hp, foe: 60 + flv * 5, foeMax: 60 + flv * 5, F: F, P: P, rematch: R.rematch, flv: flv, plv: plv, combo: 0, turn: 0, queue: shuffle(C.words), script: state.script, busy: true };
+    G = { me: P.hp, meMax: P.hp, foe: 60 + flv * 5, foeMax: 60 + flv * 5, F: F, P: P, rematch: R.rematch, flv: flv, plv: plv, combo: 0, turn: 0, queue: shuffle(C.battle || C.words), script: state.script, busy: true };
     var muted = window.SOUND && SOUND.muted();
     host.innerHTML =
       '<div class="shell"><div class="bezel"><div class="lbl"><span><i class="led"></i>风知道 · 记忆之战</span><button id="mute" aria-label="Sound on or off">' + (muted ? '🔇' : '🔊') + '</button></div>' +
@@ -81,7 +81,7 @@
   function next() {
     if (G.foe <= 0) return win();
     if (G.me <= 0) return lose();
-    if (!G.queue.length) G.queue = shuffle(C.words);
+    if (!G.queue.length) G.queue = shuffle(C.battle || C.words);
     G.word = G.queue.shift(); G.turn++;
     ask(G.word, false);
   }
@@ -146,8 +146,8 @@
 
   function foeTurn() {
     clearAll(); G.busy = true;
-    var w = C.words[Math.floor(Math.random() * C.words.length)];
-    var wrong = shuffle(C.words.filter(function (x) { return x !== w; })).slice(0, 2);
+    var BW = C.battle || C.words, w = BW[Math.floor(Math.random() * BW.length)];
+    var wrong = shuffle(BW.filter(function (x) { return x !== w; })).slice(0, 2);
     var opts = shuffle([w].concat(wrong));
     var z = G.script === 't' ? w.t : w.s;
     $('pad').innerHTML = '';

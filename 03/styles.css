@@ -231,3 +231,8 @@ body.handheld .pill { background: #2e2b4d; color: #e9e4ff; border-color: #48437a
 .wctl button { border: 0; border-radius: 22px; padding: 10px 20px; font: 800 16px system-ui; }
 .wctl .wclear { background: #2a2650; color: #e9e4ff; }
 .wctl .wcheck { background: #48d06a; color: #0e3a1a; box-shadow: 0 3px 0 #2f9a4f; min-width: 140px; }
+/* no text selection or iPhone long-press menu anywhere on the battle screen */
+body.handheld, body.handheld .shell, body.handheld .pad, .wbox, .wbox canvas, .wctl, .shell * {
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.wbox, .wbox canvas { touch-action: none; -webkit-user-drag: none; }
+body.handheld { overscroll-behavior: contain; }

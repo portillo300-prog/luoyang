@@ -48,13 +48,16 @@
   function pickVoice() {
     if (!window.speechSynthesis) return;
     var vs = speechSynthesis.getVoices();
-    voice = vs.filter(function (v) { return /zh[-_]CN/i.test(v.lang); })[0] || vs.filter(function (v) { return /^zh/i.test(v.lang); })[0] || null;
+    var zh = vs.filter(function (v) { return /zh[-_]CN/i.test(v.lang); });
+    function rank(v) { var n = v.name || ''; return (/premium|enhanced|高级|增强|neural|natural/i.test(n) ? 0 : /Lilian|Yu-?shu|Li-?mu|Xiaoxiao|Yunxi|Google/i.test(n) ? 1 : 2); }
+    zh.sort(function (a, b) { return rank(a) - rank(b); });
+    voice = zh[0] || vs.filter(function (v) { return /^zh/i.test(v.lang); })[0] || null;
   }
   if (window.speechSynthesis) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
   function speak(z) {
     if (!window.speechSynthesis) return toast('This device has no voice for Chinese.');
     speechSynthesis.cancel();
-    var u = new SpeechSynthesisUtterance(z.replace(/[“”《》]/g, '')); u.lang = 'zh-CN'; u.rate = 0.85; if (voice) u.voice = voice;
+    var u = new SpeechSynthesisUtterance(z.replace(/[“”《》]/g, '')); u.lang = 'zh-CN'; u.rate = 0.9; if (voice) u.voice = voice;
     speechSynthesis.speak(u);
   }
   var tt;
@@ -165,14 +168,54 @@
     while (x < n && y < m) { if (a[x] === b[y]) { mask[x] = true; x++; y++; } else if (dp[x + 1][y] >= dp[x][y + 1]) x++; else y++; }
     return mask;
   }
-  function showTarget(el, T, mask) {
-    var z = state.script === 't' ? T.sayT : T.say, h = '', k = 0;
+  /* ---------- speaking check: compares the sounds and tones it heard with the line ---------- */
+  function base(sy) { return (sy || '').replace(/[1-5]$/, ''); }
+  function toneOf(sy) { var m = /([1-5])$/.exec(sy || ''); return m ? +m[1] : 5; }
+  function targetSyl(T) {             // the line's Chinese characters with their pinyin, erhua 儿 folded in
+    var z = T.say, out = [];
+    for (var i = 0; i < z.length; i++) { var p = T.p[i]; if (!p || p === 'r5') continue; out.push({ ch: z[i], chT: (T.sayT || z)[i], py: p, at: i }); }
+    return out;
+  }
+  function heardSyl(txt) {
+    var out = [], tab = window.PYTAB || {};
+    for (var i = 0; i < txt.length; i++) { var c = txt[i]; if (!/[\u4e00-\u9fff]/.test(c) || c === '儿') continue; out.push({ ch: c, rd: (tab[c] || '').split(' ').filter(Boolean) }); }
+    return out;
+  }
+  function grade(T, transcript) {     // per target syllable: ok, tone (right sound, other tone), or miss
+    var tg = targetSyl(T), hd = heardSyl(transcript), n = tg.length, m = hd.length, dp = [], x, y;
+    function same(a, b) { return a.ch === b.ch || b.rd.some(function (r) { return base(r) === base(a.py); }); }
+    for (x = 0; x <= n; x++) dp.push(new Array(m + 1).fill(0));
+    for (x = n - 1; x >= 0; x--) for (y = m - 1; y >= 0; y--) dp[x][y] = same(tg[x], hd[y]) ? dp[x + 1][y + 1] + 1 : Math.max(dp[x + 1][y], dp[x][y + 1]);
+    var res = tg.map(function (t) { return { t: t, k: 'miss' }; }); x = 0; y = 0;
+    while (x < n && y < m) {
+      if (same(tg[x], hd[y])) {
+        var t = tg[x], h = hd[y], k = 'ok', heardPy = null;
+        if (h.ch !== t.ch) {
+          var exact = h.rd.filter(function (r) { return r === t.py; })[0];
+          if (!exact && toneOf(t.py) !== 5) {
+            var near = h.rd.filter(function (r) { return base(r) === base(t.py); })[0];
+            if (near && toneOf(near) !== 5) { k = 'tone'; heardPy = near; }
+          }
+        }
+        res[x] = { t: t, k: k, h: h.ch, hp: heardPy }; x++; y++;
+      } else if (dp[x + 1][y] >= dp[x][y + 1]) x++; else y++;
+    }
+    var ok = res.filter(function (r) { return r.k === 'ok'; }).length;
+    return { res: res, ok: ok, n: n, score: n ? ok / n : 0, heard: transcript };
+  }
+  function showTarget(el, T, g) {
+    var z = state.script === 't' ? T.sayT : T.say, h = '', byAt = {};
+    if (g) g.res.forEach(function (r) { byAt[r.t.at] = r; });
     for (var i = 0; i < z.length; i++) {
-      var p = T.p[i], isHan = !!p;
-      var cls = isHan && mask ? (mask[k++] ? 'ok' : 'no') : '';
-      h += isHan ? '<ruby class="' + cls + '">' + esc(z[i]) + '<rt class="t' + tone(p) + '">' + esc(mark(p)) + '</rt></ruby>' : esc(z[i]);
+      var p = T.p[i], r = byAt[i];
+      if (!p) { h += esc(z[i]); continue; }
+      var cls = r ? r.k : '';
+      h += '<ruby class="' + cls + '">' + esc(z[i]) + '<rt class="t' + tone(p) + '">' + esc(mark(p)) + (r && r.k === 'tone' ? '<br><span class="heard">' + esc(mark(r.hp)) + '?</span>' : '') + '</rt></ruby>';
     }
     el.innerHTML = h; el.hidden = false;
+  }
+  function micHelp() {
+    return '<span class="no">🎙 The microphone can\'t be used here.</span> <span class="en">It works when this page is open in Safari or Chrome, not inside the Claude app. On iPhone, open the preview link in Safari, allow the microphone once (the page reloads), then tap 🎙 again.</span>';
   }
   function wireTurn(el, S, i, after) {
     var l = S.lines[i], T = l.turn, r = el.querySelector('[data-r]'), tg = el.querySelector('[data-target]'), tries = 0;
@@ -180,37 +223,51 @@
       done('turn-' + S.id + '-' + i);
       r.innerHTML = '<span class="ok">' + msg + '</span>';
       speak(T.say);
-      setTimeout(after, 2200);
+      setTimeout(after, 2600);
     }
     el.querySelector('[data-act="hear"]').onclick = function () { speak(T.say); };
     el.querySelector('[data-act="show"]').onclick = function () { showTarget(tg, T, null); };
-    el.querySelector('[data-act="speak"]').onclick = function () {
-      if (!SR) { r.innerHTML = 'The speaking check needs Safari or Chrome. Say it aloud anyway, then <button class="btn ghost small" data-act="said">I said it</button>'; bindSaid(); return; }
-      var rec = new SR(); rec.lang = 'zh-CN'; rec.interimResults = false; rec.maxAlternatives = 5;
-      r.innerHTML = '🎙 Listening… speak now.';
+    var micBtn = el.querySelector('[data-act="speak"]');
+    if (!SR) { r.innerHTML = micHelp() + ' <button class="linkbtn" data-act="said">Skip this line</button>'; bindSaid(); }
+    micBtn.onclick = function () {
+      if (!SR) { r.innerHTML = micHelp() + ' <button class="linkbtn" data-act="said">Skip this line</button>'; bindSaid(); return; }
+      var rec = new SR(); rec.lang = 'zh-CN'; rec.interimResults = false; rec.maxAlternatives = 5; rec.continuous = false;
+      var got = false;
+      micBtn.classList.add('live'); r.innerHTML = '🎙 Listening… say it now.';
       rec.onresult = function (e) {
-        var target = norm(T.say), best = null, bestScore = -1;
+        got = true;
+        var best = null;
         for (var a = 0; a < e.results[0].length; a++) {
-          var heard = norm(e.results[0][a].transcript), m = lcsMask(target.split('').filter(function (c) { return /[\u4e00-\u9fff]/.test(c); }).join(''), heard);
-          var sc = m.filter(Boolean).length / m.length;
-          if (sc > bestScore) { bestScore = sc; best = { heard: e.results[0][a].transcript, mask: m }; }
+          var g = grade(T, e.results[0][a].transcript);
+          if (!best || g.ok > best.ok) best = g;
         }
         tries++;
-        showTarget(tg, T, best.mask);
-        if (bestScore >= (T.word ? 1 : 0.9)) pass('✓ ' + (bestScore === 1 ? 'Perfect.' : 'Got it.') + ' It heard: ' + esc(best.heard));
-        else r.innerHTML = '<span class="no">It heard: ' + esc(best.heard) + '</span><br><span class="en">Red characters were missed, often a tone or a sound. Check the tone colors, listen and try again.</span>' +
-          (tries >= 3 ? ' <button class="btn ghost small" data-act="said">Move on</button>' : '');
+        showTarget(tg, T, best);
+        var tones = best.res.filter(function (x) { return x.k === 'tone'; }), miss = best.res.filter(function (x) { return x.k === 'miss'; });
+        var need = T.word ? 1 : 0.9;
+        if (best.score >= need) {
+          pass('✓ ' + (best.score === 1 ? 'Perfect, every sound and tone.' : 'Got it.') + ' It heard: ' + esc(best.heard) +
+            (tones.length ? '<br><span class="en">Watch the tone on ' + tones.map(function (x) { return esc(x.t.ch) + ' ' + esc(mark(x.t.py)); }).join(', ') + '.</span>' : ''));
+        } else {
+          var tips = [];
+          if (tones.length) tips.push('Tone slipped on ' + tones.map(function (x) { return esc(x.t.ch) + ': say ' + esc(mark(x.t.py)) + ', it heard ' + esc(mark(x.hp)); }).join('; '));
+          if (miss.length) tips.push('Not heard: ' + miss.map(function (x) { return esc(x.t.ch) + ' ' + esc(mark(x.t.py)); }).join(', '));
+          r.innerHTML = '<span class="no">' + best.ok + ' of ' + best.n + ' right. It heard: ' + esc(best.heard) + '</span><br><span class="en">' + tips.join('. ') + '. Orange means right sound, wrong tone. Red means it didn\'t hear that sound. Tap 🔊 Hear it, then try again.</span>' +
+            (tries >= 3 ? ' <button class="linkbtn" data-act="said">Skip this line</button>' : '');
+        }
         bindSaid();
       };
       rec.onerror = function (e) {
-        if (e.error === 'not-allowed' || e.error === 'service-not-allowed' || e.error === 'audio-capture')
-          r.innerHTML = 'Speaking check isn\'t available here (the microphone is off for this page). Open the preview in Safari to use it, or say it aloud and tap <button class="btn ghost small" data-act="said">I said it</button>';
+        got = true;
+        if (e.error === 'not-allowed' || e.error === 'service-not-allowed' || e.error === 'audio-capture') r.innerHTML = micHelp() + ' <button class="linkbtn" data-act="said">Skip this line</button>';
+        else if (e.error === 'no-speech') r.innerHTML = 'I didn\'t hear anything. Tap 🎙 and speak right after it says Listening.';
         else r.innerHTML = 'I didn\'t catch that. Tap 🎙 and try again.';
         bindSaid();
       };
-      try { rec.start(); } catch (err) { r.textContent = 'The microphone could not start.'; }
+      rec.onend = function () { micBtn.classList.remove('live'); if (!got) r.innerHTML = 'I didn\'t hear anything. Tap 🎙 and try again.'; };
+      try { rec.start(); } catch (err) { micBtn.classList.remove('live'); r.innerHTML = micHelp(); }
     };
-    function bindSaid() { var b = el.querySelector('[data-act="said"]'); if (b) b.onclick = function () { showTarget(tg, T, null); pass('Line unlocked.'); }; }
+    function bindSaid() { var b = el.querySelector('[data-act="said"]'); if (b) b.onclick = function () { showTarget(tg, T, null); pass('Skipped for now. The line is shown above.'); }; }
   }
 
   /* ---------- tile builder: tap a tile, or drag it, to place it; drag inside the answer to reorder ---------- */

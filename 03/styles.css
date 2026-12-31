@@ -192,3 +192,9 @@ body.handheld .pill { background: #2e2b4d; color: #e9e4ff; border-color: #48437a
 .lk-tag { font-size: 12px; background: #e9e1ff; color: #4a3fa0; border-radius: 8px; padding: 1px 6px; white-space: nowrap; }
 .lk-btns { display: flex; gap: 8px; } .lk-btns button, .lk-line { flex: 1; border: 1px solid #d8ccb4; background: #fff; border-radius: 12px; padding: 10px 6px; font-size: 15px; }
 .lk-line { display: block; width: 100%; margin-top: 8px; background: transparent; }
+/* speaking check */
+.turn ruby.tone { color: #d97706; text-decoration: underline dotted; }
+.turn rt .heard { color: #d97706; font-size: 10px; }
+.linkbtn { background: none; border: 0; color: var(--ink2); text-decoration: underline; font-size: 14px; padding: 0 4px; }
+[data-act="speak"].live { background: #c0392b; color: #fff; animation: pulse 1s ease-in-out infinite; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 8px rgba(192,57,43,.18); } }

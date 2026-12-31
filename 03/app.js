@@ -95,6 +95,7 @@
       '</div>' +
       '<h3 style="margin-top:18px">Chapter 1 practice</h3>' +
       '<div class="modes">' +
+        '<button class="card mode" data-go="#/dex"><span class="zh">📖 美食图鉴</span><span class="en">Food Dex: the food creatures you\'ve caught (' + dexList().length + ' / ' + (window.CREATURES ? window.CREATURES.list.length + window.CREATURES.coming.length : 0) + ')</span></button>' +
         '<button class="card mode battle" data-go="#/battle"><span class="zh">⚔ 记忆之战</span><span class="en">Food battle: your dumpling 小笼 vs. street-food rivals. Write words from memory to attack</span></button>' +
         '<button class="card mode" data-go="#/torn"><span class="zh">撕碎的信</span><span class="en">Torn letter: put sentences back together</span>' + (isDone('torn') ? ' ✓' : '') + '</button>' +
         '<button class="card mode" data-go="#/forgery"><span class="zh">找假货</span><span class="en">Spot the forgery: find the broken sentence</span>' + (isDone('forgery') ? ' ✓' : '') + '</button>' +
@@ -449,6 +450,42 @@
     el.addEventListener('contextmenu', function (e) { if (e.target.closest('[data-c]')) e.preventDefault(); });
   }
 
+  /* ---------- 美食图鉴 Food Dex ---------- */
+  function dexList() { var d = get('dex', ['xlb']); if (d.indexOf('xlb') < 0) d.unshift('xlb'); return d; }
+  function dexScreen(openId) {
+    var CRS = window.CREATURES, have = dexList(), partner = get('partner', 'xlb');
+    if (!CRS) { home(); return; }
+    function nmx(o) { return state.script === 't' ? o.t : o.s; }
+    var cards = CRS.list.map(function (c) {
+      var got = have.indexOf(c.id) >= 0;
+      return '<button class="dexcard' + (got ? '' : ' locked') + (c.id === partner ? ' partner' : '') + '" data-dex="' + c.id + '">' +
+        '<img alt="" src="' + c.front + '">' +
+        '<span class="zh">' + (got ? esc(nmx(c)) : '？？') + '</span><span class="en">' + (got ? esc(nmx(c.food)) : 'Beat it in battle') + '</span>' +
+        (c.id === partner ? '<span class="badge">partner</span>' : '') + '</button>';
+    }).join('') + CRS.coming.map(function () {
+      return '<div class="dexcard future"><span class="q">?</span><span class="en">Later chapters</span></div>';
+    }).join('');
+    app.innerHTML = '<div class="sectitle"><span class="zh">美食图鉴</span><span class="en">Food Dex · ' + have.length + ' / ' + (CRS.list.length + CRS.coming.length) + ' caught</span></div>' +
+      '<p class="muted" style="font-size:14px;margin:0 0 10px">Win a memory battle and the rival joins you. Tap a creature you\'ve caught to make it your partner.</p>' +
+      '<div class="dexgrid">' + cards + '</div><div id="dexdetail"></div>' +
+      '<div class="navrow"><button class="btn small" data-go="#/battle">⚔ Battle</button><button class="btn ghost small" data-go="#/">Back to the shop</button></div>';
+    function detail(id) {
+      var c = CRS.byId(id); if (!c) return;
+      var got = have.indexOf(id) >= 0, box = $('dexdetail');
+      if (!got) { box.innerHTML = '<div class="card dexinfo"><p class="en">A rival you haven\'t beaten yet. Win a battle against it to catch it.</p></div>'; return; }
+      box.innerHTML = '<div class="card dexinfo"><img alt="" src="' + c.front + '"><div>' +
+        '<div class="zh" style="font-size:26px">' + esc(nmx(c)) + ' <span class="muted" style="font-size:16px">' + esc(nmx(c.food)) + ' · ' + esc(c.food.py) + ' · ' + esc(c.food.en) + '</span></div>' +
+        '<div style="margin:6px 0"><b>' + esc(nmx(c.move)) + '</b> <i>' + esc(c.move.py) + '</i> · ' + esc(c.move.en) + ' · HP ' + c.hp + '</div>' +
+        '<p class="en" style="margin:6px 0">' + esc(c.fact) + '</p>' +
+        '<div class="row"><button class="btn small" id="mkp">' + (id === partner ? '✓ Your partner' : 'Make partner') + '</button><button class="btn ghost small" id="hearc">🔊 ' + esc(c.food.s) + '</button></div></div></div>';
+      $('mkp').onclick = function () { set('partner', id); toast(nmx(c) + ' is your partner now.'); dexScreen(id); };
+      $('hearc').onclick = function () { speak(c.food.s); };
+      box.scrollIntoView && box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+    app.querySelectorAll('[data-dex]').forEach(function (b) { b.onclick = function () { detail(b.getAttribute('data-dex')); }; });
+    if (openId) detail(openId);
+  }
+
   /* ---------- router ---------- */
   document.addEventListener('click', function (e) {
     var g = e.target.closest('[data-go]'); if (g) { nav(g.getAttribute('data-go')); }
@@ -463,6 +500,7 @@
     else if (h[0] === 'torn') torn(0);
     else if (h[0] === 'forgery') forgery(0);
     else if (h[0] === 'talk') talk(0);
+    else if (h[0] === 'dex') dexScreen(h[1]);
     else if (h[0] === 'battle' && window.BATTLE) window.BATTLE.start(app, { C: C, state: state, speak: speak, pyWord: pyWord, toast: toast, esc: esc, done: done, nav: nav, get: get, set: set });
     else home();
   }

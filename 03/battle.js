@@ -4,18 +4,23 @@
 (function () {
   'use strict';
   var B = {}, host, ctx, C, state, writers = [], timers = [];
-  /* Food creatures (made in Canva, our own designs). You fight with 小笼, a soup dumpling; each battle brings the next rival. */
-  var PARTNER = { s: '小笼', t: '小籠', food: { s: '小笼包', t: '小籠包' }, img: 'mon/xlb-back.png' };
-  var ROSTER = [
-    { id: 'chuan', s: '串串', t: '串串', food: { s: '羊肉串', t: '羊肉串' }, img: 'mon/chuan.png', lv: 3, hp: 70,
-      intro: 'A lamb skewer, sizzling with cumin and chili, hops onto the grill. It wants to gobble up the words you forget.' },
-    { id: 'bao', s: '大包', t: '大包', food: { s: '包子', t: '包子' }, img: 'mon/bao.png', lv: 4, hp: 80,
-      intro: 'A big grumpy steamed bun rolls off its steamer. It sits on any word you leave behind.' },
-    { id: 'hulu', s: '糖糖', t: '糖糖', food: { s: '糖葫芦', t: '糖葫蘆' }, img: 'mon/hulu.png', lv: 5, hp: 90,
-      intro: 'A stick of candied hawthorns sparkles in. Sweet, sticky, and very good at making you forget.' },
-    { id: 'yue', s: '饼爷', t: '餅爺', food: { s: '月饼', t: '月餅' }, img: 'mon/yue.png', lv: 6, hp: 100,
-      intro: 'Old Master Mooncake raises his lantern. He has seen many autumns and remembers every word you don\'t.' }
-  ];
+  /* Creatures come from creatures.js. Your partner fights from the back; the rival faces you. Beat a rival and it joins your Food Dex. */
+  var INTRO = {
+    chuan: 'A lamb skewer, sizzling with cumin and chili, hops onto the grill. It wants to gobble up the words you forget.',
+    bao: 'A big grumpy steamed bun rolls off its steamer. It sits on any word you leave behind.',
+    hulu: 'A stick of candied hawthorns sparkles in. Sweet, sticky, and very good at making you forget.',
+    yue: 'Old Master Mooncake raises his lantern. He has seen many autumns and remembers every word you don\'t.',
+    youtiao: 'A golden fried dough stick flexes at you. Crunchy, loud, and always up at dawn.',
+    doujiang: 'A bowl of warm soy milk floats over, smiling. Don\'t be fooled: it soaks up every word you drop.',
+    huoguo: 'A bubbling hotpot stomps in, spicy side first. Everything goes in the pot, your words too.'
+  };
+  function CR() { return window.CREATURES; }
+  function dex() { var d = ctx.get ? ctx.get('dex', ['xlb']) : ['xlb']; if (d.indexOf('xlb') < 0) d.unshift('xlb'); return d; }
+  function pickRival() {
+    var d = dex(), r = CR().rivals.filter(function (id) { return d.indexOf(id) < 0; })[0], re = false;
+    if (!r) { var all = CR().rivals; r = all[Math.floor(Math.random() * all.length)]; re = true; }
+    return { c: CR().byId(r), rematch: re };
+  }
   function nm(o) { return G && G.script === 't' ? o.t : o.s; }
   function later(fn, ms) { var t = setTimeout(fn, ms); timers.push(t); return t; }
   function clearAll() { timers.forEach(clearTimeout); timers = []; writers.forEach(function (w) { try { w.cancelQuiz(); } catch (e) {} }); writers = []; }
@@ -27,15 +32,18 @@
   B.start = function (el, opts) {
     clearAll(); host = el; ctx = opts; C = opts.C; state = opts.state;
     document.body.classList.add('handheld');
-    var round = +(ctx.get ? ctx.get('foeIdx', 0) : 0) || 0, F = ROSTER[round % ROSTER.length];
-    G = { me: 40, meMax: 40, foe: F.hp, foeMax: F.hp, F: F, round: round, combo: 0, turn: 0, queue: shuffle(C.words), script: state.script, busy: true };
+    var P = CR().byId(ctx.get ? ctx.get('partner', 'xlb') : 'xlb') || CR().byId('xlb');
+    if (dex().indexOf(P.id) < 0) P = CR().byId('xlb');
+    var R = pickRival(), F = R.c, wins = +(ctx.get ? ctx.get('wins', 0) : 0) || 0;
+    var flv = 3 + Math.min(12, wins), plv = 4 + Math.min(12, Math.floor(wins * 1.2));
+    G = { me: P.hp, meMax: P.hp, foe: 60 + flv * 5, foeMax: 60 + flv * 5, F: F, P: P, rematch: R.rematch, flv: flv, plv: plv, combo: 0, turn: 0, queue: shuffle(C.words), script: state.script, busy: true };
     var muted = window.SOUND && SOUND.muted();
     host.innerHTML =
       '<div class="shell"><div class="bezel"><div class="lbl"><span><i class="led"></i>风知道 · 记忆之战</span><button id="mute" aria-label="Sound on or off">' + (muted ? '🔇' : '🔊') + '</button></div>' +
         '<div class="lcd"><div class="arena" id="arena"><div class="plat foe"></div><div class="plat me"></div>' +
-          '<div class="hpbox foe"><b id="foeName"></b> <span class="lv">Lv.' + F.lv + '</span><div class="hpbar"><i id="hpFoe" style="width:100%"></i></div></div>' +
-          '<div class="fighter foe" id="foe"><img alt="" src="' + F.img + '"></div><div class="fighter me" id="me"><img alt="" src="' + PARTNER.img + '"></div>' +
-          '<div class="hpbox me"><b id="meName"></b> <span class="lv">Lv.5</span><div class="hpbar"><i id="hpMe" style="width:100%"></i></div><div class="hpnum" id="hpMeN"></div></div>' +
+          '<div class="hpbox foe"><b id="foeName"></b> <span class="lv">Lv.' + flv + '</span><div class="hpbar"><i id="hpFoe" style="width:100%"></i></div></div>' +
+          '<div class="fighter foe" id="foe"><img alt="" src="' + F.front + '"></div><div class="fighter me" id="me"><img alt="" src="' + P.back + '" onerror="this.onerror=null;this.src=\'' + P.front + '\';this.style.transform=\'scaleX(-1)\'"></div>' +
+          '<div class="hpbox me"><b id="meName"></b> <span class="lv">Lv.' + plv + '</span><div class="hpbar"><i id="hpMe" style="width:100%"></i></div><div class="hpnum" id="hpMeN"></div></div>' +
         '</div><div class="dlg" id="dlg"></div></div></div>' +
         '<div class="pad" id="pad"></div>' +
         '<div class="keys"><div class="dpad"><i class="h"></i><i class="v"></i></div>' +
@@ -50,14 +58,14 @@
     $('bA').onclick = function () { if (G.busy || !G.word) return; snd('select'); G.script = G.script === 's' ? 't' : 's'; names(); ask(G.word, true); };
     $('bB').onclick = function () { if (G.busy || !G.word) return; fail(G.word); };
     hp();
-    say('<span class="big">' + nm(F.food) + ' · ' + nm(F) + '</span><br>' + F.intro + '<button class="start" id="go">▶ 开战 Start</button>');
+    say('<span class="big">' + nm(F.food) + ' · ' + nm(F) + (R.rematch ? ' (rematch)' : '') + '</span><br>' + INTRO[F.id] + '<br><span class="small">You fight with ' + nm(P) + '. Beat ' + nm(F) + ' and it joins your Food Dex.</span><button class="start" id="go">▶ 开战 Start</button>');
     $('go').onclick = function () {
       if (window.SOUND) { SOUND.unlock(); SOUND.sfx('appear'); SOUND.music(true); }
       G.started = true; this.remove(); later(function () { G.busy = false; next(); }, 500);
     };
   };
   function snd(n) { if (window.SOUND) SOUND.sfx(n); }
-  function names() { var f = $('foeName'), m = $('meName'); if (f) f.textContent = nm(G.F); if (m) m.textContent = nm(PARTNER); }
+  function names() { var f = $('foeName'), m = $('meName'); if (f) f.textContent = nm(G.F); if (m) m.textContent = nm(G.P); }
 
   function $(id) { return document.getElementById(id); }
   function say(h) { var d = $('dlg'); if (d) d.innerHTML = h; }
@@ -81,8 +89,11 @@
   function ask(w, again) {
     clearAll(); G.busy = false;
     var z = G.script === 't' ? w.t : w.s, chars = z.split('');
-    say('<span class="big">Write: "' + ctx.esc(w.en) + '"</span><br>' + chars.length + ' characters · ' + (G.script === 't' ? '繁體' : '简体') +
-      (w.s !== w.t ? ' (A switches)' : '') + (w.k ? ' · ' + ({ spoken: '口语 everyday', hsk: 'HSK', written: '书面 written' }[w.k] || '') : '') + (G.combo ? '<br>Next hit: ' + dmg(G.combo + 1) : ''));
+    var clue = (G.script === 't' ? w.cT : w.c) || '';
+    var clueH = ctx.esc(clue).replace(/＿+/g, function (m) { return '<span class="blank">' + m + '</span>'; });
+    say('<div class="clue">' + clueH + '</div>' + (w.ce ? '<div class="clue-en">' + ctx.esc(w.ce) + '</div>' : '') +
+      '<div class="clue-meta">Write the missing word: ' + chars.length + ' characters · ' + (G.script === 't' ? '繁體' : '简体') + (w.s !== w.t ? ' (A switches)' : '') +
+      (w.k ? ' · ' + ({ spoken: '口语 everyday', hsk: 'HSK', written: '书面 written' }[w.k] || '') : '') + (G.combo ? ' · next hit ' + dmg(G.combo + 1) : '') + '</div>');
     var pad = $('pad'); pad.innerHTML = '';
     var boxes = chars.map(function () { var b = document.createElement('div'); b.className = 'wbox'; pad.appendChild(b); return b; });
     var mistakes = 0, idx = 0;
@@ -113,7 +124,7 @@
     G.combo++; var d = dmg(G.combo); lunge('me'); later(function () { G.foe -= d; hit('foe'); hp(); snd(d >= 20 ? 'crit' : 'hit'); }, 180);
     ctx.speak(w.s);
     say('<span class="big">' + ctx.esc(G.script === 't' ? w.t : w.s) + ' ' + ctx.pyWord(w.py) + '</span><br>' +
-      (G.combo >= 3 ? 'Combo ×' + G.combo + '! ' : '') + nm(PARTNER) + ' strikes with its chopstick for ' + d + '.' + (mistakes ? ' (' + mistakes + ' slips)' : ''));
+      (G.combo >= 3 ? 'Combo ×' + G.combo + '! ' : '') + nm(G.P) + ' uses ' + nm(G.P.move) + ' <i>' + G.P.move.py + '</i> (' + G.P.move.en + ') for ' + d + '.' + (mistakes ? ' (' + mistakes + ' slips)' : ''));
     later(function () { if (G.foe <= 0) return win(); if (G.turn % 3 === 0) foeTurn(); else next(); }, 1900);
   }
   function fail(w) {
@@ -123,7 +134,7 @@
     z.split('').forEach(function (ch) {
       var b = document.createElement('div'); b.className = 'wbox'; pad.appendChild(b);
       if (window.STROKES[ch]) {
-        var wr = HanziWriter.create(b, ch, { width: 120, height: 120, padding: 8, strokeColor: '#3b2310', showOutline: true, outlineColor: '#e9cf8f', strokeAnimationSpeed: 1.6, delayBetweenStrokes: 120,
+        var wr = HanziWriter.create(b, ch, { width: 144, height: 144, padding: 8, strokeColor: '#3b2310', showOutline: true, outlineColor: '#e9cf8f', strokeAnimationSpeed: 1.6, delayBetweenStrokes: 120,
           charDataLoader: function (c, onLoad) { onLoad(window.STROKES[c]); } });
         writers.push(wr); wr.animateCharacter();
       } else b.textContent = ch;
@@ -158,15 +169,20 @@
   function win() {
     clearAll(); ctx.done('battle'); $('pad').innerHTML = '';
     if (window.SOUND) { SOUND.music(false); SOUND.sfx('win'); }
-    if (ctx.set) ctx.set('foeIdx', G.round + 1);
-    var N = ROSTER[(G.round + 1) % ROSTER.length];
-    say('<span class="big">' + ctx.esc(nm(G.F)) + '吃饱了，认输了！</span><br>' + ctx.esc(nm(G.F)) + ' is full and gives up. Next rival: ' + ctx.esc(nm(N.food)) + '.<div class="opts"><button id="again">Next battle</button><button id="home">Back to the shop</button></div>');
+    var d = dex(), isNew = d.indexOf(G.F.id) < 0;
+    if (isNew) d.push(G.F.id);
+    if (ctx.set) { ctx.set('dex', d); ctx.set('wins', (+(ctx.get('wins', 0)) || 0) + 1); }
+    say('<span class="big">' + ctx.esc(nm(G.F)) + '吃饱了！</span><br>' +
+      (isNew ? '<img class="caught" alt="" src="' + G.F.front + '">' + ctx.esc(nm(G.F)) + ' (' + ctx.esc(nm(G.F.food)) + ') is full and joins your Food Dex! ' + d.length + ' / ' + CR().list.length + ' caught.'
+             : ctx.esc(nm(G.F)) + ' is full and gives up. Your partners grow stronger.') +
+      '<div class="opts"><button id="again">Next battle</button><button id="dexbtn">📖 Open the Food Dex</button><button id="home">Back to the shop</button></div>');
+    $('dexbtn').onclick = function () { ctx.nav('dex'); };
     $('again').onclick = function () { B.start(host, ctx); }; $('home').onclick = function () { ctx.nav(''); };
   }
   function lose() {
     clearAll(); $('pad').innerHTML = '';
     if (window.SOUND) { SOUND.music(false); SOUND.sfx('lose'); }
-    say('<span class="big">' + ctx.esc(nm(PARTNER)) + '凉了……</span><br>Your dumpling went cold this time. The words ' + ctx.esc(nm(G.F)) + ' ate come back first next round.<div class="opts"><button id="again">Try again</button><button id="home">Back to the shop</button></div>');
+    say('<span class="big">' + ctx.esc(nm(G.P)) + '凉了……</span><br>' + ctx.esc(nm(G.P)) + ' went cold this time. The words ' + ctx.esc(nm(G.F)) + ' ate come back first next round.<div class="opts"><button id="again">Try again</button><button id="home">Back to the shop</button></div>');
     $('again').onclick = function () { B.start(host, ctx); }; $('home').onclick = function () { ctx.nav(''); };
   }
   window.BATTLE = B;

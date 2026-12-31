@@ -5,3 +5,13 @@ chuan (羊肉串) MAHfQgk1MQQ
 bao (包子) MAHfQhvo6Ao
 hulu (糖葫芦) MAHfQrSiZV8
 yue (月饼) MAHfQtUYzGw
+chuan-back MAHfQkhX9sY
+bao-back MAHfQi9rfoE
+hulu-back MAHfQpZAwv8
+yue-back MAHfQmKTdGw
+youtiao MAHfQvmIlBQ
+doujiang MAHfQoix7Ls
+huoguo MAHfQuoKL7M
+youtiao-back MAHfQr-wnLQ
+doujiang-back MAHfQgewl5A
+huoguo-back MAHfQtPjL54

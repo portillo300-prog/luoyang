@@ -95,28 +95,30 @@
       '<div class="clue-meta">Write the missing word: ' + chars.length + ' characters · ' + (G.script === 't' ? '繁體' : '简体') + (w.s !== w.t ? ' (A switches)' : '') +
       (w.k ? ' · ' + ({ spoken: '口语 everyday', hsk: 'HSK', written: '书面 written' }[w.k] || '') : '') + (G.combo ? ' · next hit ' + dmg(G.combo + 1) : '') + '</div>');
     var pad = $('pad'); pad.innerHTML = '';
-    var boxes = chars.map(function () { var b = document.createElement('div'); b.className = 'wbox'; pad.appendChild(b); return b; });
-    var mistakes = 0, idx = 0;
-    function quizNext() {
-      if (idx >= chars.length) { G.busy = true; return success(w, mistakes); }
-      var ch = chars[idx], box = boxes[idx];
-      if (!window.STROKES[ch]) { box.textContent = ch; idx++; return quizNext(); }
-      var size = box.clientWidth || 120;
-      var wr = HanziWriter.create(box, ch, {
-        width: size, height: size, padding: 8, showOutline: false, showCharacter: false,
-        strokeColor: '#3b2310', drawingColor: '#3b2310', highlightColor: '#8a5a2b', outlineColor: '#e9cf8f', drawingWidth: 16,
-        charDataLoader: function (c, onLoad) { onLoad(window.STROKES[c]); }
+    var row = document.createElement('div'); row.className = 'wrow n' + chars.length; pad.appendChild(row);
+    var pads = chars.map(function () {
+      var b = document.createElement('div'); b.className = 'wbox'; row.appendChild(b);
+      return { box: b, p: window.HW ? HW.pad(b, function () { snd('stroke'); b.classList.remove('bad'); }) : null };
+    });
+    var ctl = document.createElement('div'); ctl.className = 'wctl';
+    ctl.innerHTML = '<button class="wclear" id="wclear">↺ Clear</button><button class="wcheck" id="wcheck">✓ Check</button>';
+    pad.appendChild(ctl);
+    var tries = 0;
+    $('wclear').onclick = function () { pads.forEach(function (q) { if (q.p) q.p.clear(); q.box.classList.remove('bad'); }); };
+    $('wcheck').onclick = function () {
+      if (G.busy) return;
+      var empty = pads.filter(function (q) { return !q.p || !q.p.strokes().length; });
+      if (empty.length) { snd('miss'); say('<div class="clue">' + clueH + '</div><div class="clue-meta">Write all ' + chars.length + ' characters first, then tap ✓ Check.</div>'); return; }
+      var bad = [];
+      pads.forEach(function (q, i) {
+        var ok = HW.check(q.p.strokes(), [w.s.charAt(i), w.t.charAt(i)]).ok;   // simplified or traditional both count
+        q.box.classList.toggle('bad', !ok); if (!ok) bad.push(i + 1);
       });
-      writers.push(wr);
-      var onStroke = 0;
-      wr.quiz({
-        showHintAfterMisses: false, markStrokeCorrectAfterMisses: false, leniency: 1.3,
-        onCorrectStroke: function () { snd('stroke'); },
-        onMistake: function (d) { mistakes++; snd('miss'); if (d.mistakesOnStroke >= 3) { try { wr.cancelQuiz(); } catch (e) {} G.busy = true; fail(w); } },
-        onComplete: function () { box.classList.add('done'); idx++; quizNext(); }
-      });
-    }
-    quizNext();
+      if (!bad.length) { G.busy = true; pads.forEach(function (q) { q.box.classList.add('done'); }); return success(w, tries); }
+      tries++; snd('miss');
+      if (tries >= 2) { G.busy = true; return fail(w); }
+      say('<div class="clue">' + clueH + '</div><div class="clue-meta">Not quite: box ' + bad.join(' and ') + ' doesn\'t match yet. Simplified or traditional both count. Clear and try once more.</div>');
+    };
   }
 
   function dmg(c) { return c <= 1 ? 5 : c === 2 ? 10 : 20; }
@@ -124,7 +126,7 @@
     G.combo++; var d = dmg(G.combo); lunge('me'); later(function () { G.foe -= d; hit('foe'); hp(); snd(d >= 20 ? 'crit' : 'hit'); }, 180);
     ctx.speak(w.s);
     say('<span class="big">' + ctx.esc(G.script === 't' ? w.t : w.s) + ' ' + ctx.pyWord(w.py) + '</span><br>' +
-      (G.combo >= 3 ? 'Combo ×' + G.combo + '! ' : '') + nm(G.P) + ' uses ' + nm(G.P.move) + ' <i>' + G.P.move.py + '</i> (' + G.P.move.en + ') for ' + d + '.' + (mistakes ? ' (' + mistakes + ' slips)' : ''));
+      (G.combo >= 3 ? 'Combo ×' + G.combo + '! ' : '') + nm(G.P) + ' uses ' + nm(G.P.move) + ' <i>' + G.P.move.py + '</i> (' + G.P.move.en + ') for ' + d + '.' + (mistakes ? ' (on the second try)' : ''));
     later(function () { if (G.foe <= 0) return win(); if (G.turn % 3 === 0) foeTurn(); else next(); }, 1900);
   }
   function fail(w) {
@@ -152,9 +154,8 @@
     var z = G.script === 't' ? w.t : w.s;
     $('pad').innerHTML = '';
     snd('alert'); lunge('foe');
-    say('<span class="big">' + ctx.esc(nm(G.F)) + ' attacks!</span> Block: what is <b>' + ctx.esc(z) + '</b>?<div class="timer" id="tm" style="width:100%"></div><div class="opts">' +
+    say('<span class="big">' + ctx.esc(nm(G.F)) + ' attacks!</span> Block it: what does <b>' + ctx.esc(z) + '</b> mean? Take your time.<div class="opts">' +
       opts.map(function (o, i) { return '<button data-k="' + i + '">' + ctx.esc(o.en) + '</button>'; }).join('') + '</div>');
-    var tm = $('tm'); requestAnimationFrame(function () { tm.style.transition = 'width 6s linear'; tm.style.width = '0%'; });
     var over = false;
     function resolve(ok) {
       if (over) return; over = true;
@@ -163,7 +164,6 @@
       later(next, 1700);
     }
     $('dlg').querySelectorAll('[data-k]').forEach(function (b) { b.onclick = function () { snd('select'); resolve(opts[+b.getAttribute('data-k')] === w); }; });
-    later(function () { resolve(false); }, 6000);
   }
 
   function win() {
